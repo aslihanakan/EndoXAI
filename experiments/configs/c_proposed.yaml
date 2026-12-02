@@ -1,0 +1,5 @@
+name: c_proposed
+lambda_aux: 0.1
+epochs: 20
+lr: 0.0001
+seeds: [42, 43, 44]

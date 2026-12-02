@@ -1,0 +1,5 @@
+# Preserve the original bytes of assets covered by SHA-256 checks.
+/contract/class_order.json -text
+/data/pathway/*.json -text
+/experiments/configs/experiment_manifest.json -text
+/experiments/src/*.py -text

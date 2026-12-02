@@ -1,0 +1,2142 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{stfloats}
+\usepackage{capt-of}
+
+% Keep floats close to their references without forcing page breaks.
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{4}
+\setcounter{dbltopnumber}{2}
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\bottomfraction}{0.65}
+\renewcommand{\textfraction}{0.12}
+\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\dbltopfraction}{0.82}
+\renewcommand{\dblfloatpagefraction}{0.72}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 3pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\setlength{\dblfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{10pt plus 2pt minus 3pt}
+
+\begin{document}
+
+\title{EndoXAI: A Transcriptomics-Guided Explainable Deep Learning Framework for Endometriosis Lesion Classification}
+
+\author{
+\IEEEauthorblockN{Gülçin Yüzgüleç}
+\IEEEauthorblockA{
+\textit{Department of Computer Engineering}\\
+\textit{Istanbul Arel University}\\
+Istanbul, Türkiye}
+\and
+\IEEEauthorblockN{Esra Bayrak}
+\IEEEauthorblockA{
+\textit{Department of Computer Engineering}\\
+\textit{Istanbul Arel University}\\
+Istanbul, Türkiye}
+\and
+\IEEEauthorblockN{Aslıhan Akan}
+\IEEEauthorblockA{
+\textit{Department of Computer Engineering}\\
+\textit{Istanbul Arel University}\\
+Istanbul, Türkiye}
+}
+
+\maketitle
+
+% ==================================================
+% ==================================================
+
+
+\begin{abstract}
+EndoXAI investigates the use of transcriptomic knowledge
+as auxiliary supervision for explainable laparoscopic
+image classification of endometriosis. Participant-matched
+differential expression analysis of the GSE141549 dataset
+identified 1,886 significant differentially expressed genes,
+while a same-platform sensitivity analysis identified
+1,208 significant genes. The two analyses shared 1,037
+significant genes and exhibited strong log fold-change
+concordance (Pearson $r=0.970$). Direction-specific
+enrichment identified 54 Reactome terms supported in both
+analyses, from which five representative pathways were
+manually selected for exploratory profiling.
+
+Rank-based pathway scoring, participant-level aggregation,
+and class-balanced standardization were used to construct
+a $3 \times 5$ biological target matrix representing
+peritoneal, ovarian, and deep endometriosis.
+
+On 560 lesion crops from GLENDA v1.5 across five
+case-grouped folds and three seeds, the reference
+ResNet-18 baseline achieved a macro AUROC of
+$0.917 \pm 0.006$, macro AP of $0.741 \pm 0.015$,
+and balanced accuracy of $0.767 \pm 0.012$.
+Grad-CAM and lesion-masking analyses were conducted
+to evaluate spatial localization and prediction
+reliance on lesion regions.
+
+The proposed pathway-guided model incorporates an
+auxiliary regression head into a shared ResNet-18
+architecture, enabling biologically informed training
+without requiring patient-matched molecular and
+imaging data. A balanced experimental protocol comprising
+30 runs and 150 fold evaluations was conducted using
+a matched GPU baseline, biological pathway targets,
+two class-permutation controls, randomized class
+targets, and randomized gene membership controls.
+
+Compared with the matched GPU baseline, the proposed
+model increased mean macro AUROC from 0.9139 to 0.9169,
+macro F1 from 0.6952 to 0.7341, balanced accuracy from
+0.7433 to 0.7855, and DIE average precision from
+0.3580 to 0.3826. However, paired case-cluster bootstrap
+confidence intervals included zero for both primary
+endpoints, and the control experiments did not
+establish a consistent advantage attributable
+specifically to correct biological supervision.
+
+An interactive research prototype integrates
+image-only inference, comparative Grad-CAM
+visualizations, class-level transcriptomic reference
+profiles, and experimental results. EndoXAI provides
+a framework for investigating cross-cohort biological
+knowledge integration and the potential contributions
+and limitations of pathway-guided auxiliary learning
+in endometriosis lesion classification.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Endometriosis, Explainable Artificial Intelligence,
+Transcriptomics, Differential Gene Expression,
+Pathway Enrichment, Auxiliary Supervision,
+Multi-Task Learning, Laparoscopic Image Classification,
+Biological Specificity.
+\end{IEEEkeywords}
+
+
+\section{Introduction}
+
+Endometriosis is a chronic gynecological disease characterized by the presence of endometrial-like tissue outside the uterus. It is associated with pelvic pain, infertility, inflammation, and reduced quality of life. The disease exhibits considerable heterogeneity in both its molecular characteristics and anatomical manifestations, making its identification and characterization challenging \cite{zondervan2020}.
+
+Laparoscopic imaging enables the visual examination of endometriotic lesions. However, variations in lesion appearance, anatomical location, pigmentation, and surrounding tissue may complicate visual interpretation.
+
+Recent advances in artificial intelligence (AI), particularly convolutional neural networks (CNNs), have enabled the development of automated medical image analysis systems. Nevertheless, conventional deep learning models do not explicitly describe the biological processes underlying their predictions.
+
+Explainable artificial intelligence (XAI) aims to improve model transparency by providing interpretable information about prediction mechanisms. Visualization techniques such as Gradient-weighted Class Activation Mapping (Grad-CAM) can highlight image regions associated with model predictions. However, spatial explanations alone do not establish a direct connection with disease-related molecular processes \cite{selvaraju2017}.
+
+Transcriptomic analysis offers a complementary perspective by identifying disease-associated changes in gene expression and biological pathways. Previous studies have demonstrated molecular and cellular heterogeneity across endometriotic tissue types, including alterations associated with inflammation, angiogenesis, extracellular matrix remodeling, and fibrosis \cite{gabriel2020,fonseca2023,vissers2024}.
+
+Although transcriptomic profiling and medical image analysis provide complementary information, integrating these modalities remains challenging when patient-matched molecular and imaging data are unavailable.
+
+This study proposes EndoXAI, a framework that investigates whether class-level transcriptomic pathway profiles can provide biologically informed auxiliary supervision for laparoscopic image classification.
+
+Rather than directly combining patient-specific molecular measurements with images, the proposed approach transfers aggregate biological information into the image-learning process through structured pathway targets.
+
+The proposed framework employs a shared ResNet-18
+architecture \cite{he2016resnet} with parallel
+classification and auxiliary pathway regression
+heads, following the general principles of
+multi-task learning \cite{caruana1997multitask}.
+
+This design enables the incorporation of
+transcriptomic knowledge during training while
+preserving image-only inference. This motivation
+is related to the learning using privileged
+information paradigm, in which additional
+information is available during training but
+not required during inference
+\cite{vapnik2009privileged}.
+
+A central research question of this study is whether
+correctly assigned biological pathway targets provide
+a measurable advantage over conventional image-only
+classification and alternative auxiliary supervision
+strategies.
+
+To investigate this question, the proposed model is
+evaluated against a matched image-only baseline,
+class-permutation controls, randomized class targets,
+and randomized gene membership controls under a
+consistent experimental protocol.
+
+Furthermore, an interactive research prototype was
+developed to present lesion classification results,
+comparative Grad-CAM visualizations, class-level
+biological pathway profiles, and experimental
+findings within a unified platform.
+
+\section{Novelty and Scientific Contributions}
+\label{sec:novelty}
+
+The methodological contribution of EndoXAI lies in
+the integration of class-level transcriptomic knowledge
+into explainable laparoscopic image classification
+across independent imaging and molecular cohorts.
+
+While previous research has demonstrated the potential
+of deep learning to predict transcriptomic profiles
+from corresponding histopathological images
+\cite{schmauch2020he2rna}, EndoXAI investigates a
+different setting in which patient-matched molecular
+and imaging measurements are unavailable.
+
+The proposed approach builds upon the principles of
+multi-task learning \cite{caruana1997multitask} and
+training-time additional supervision
+\cite{vapnik2009privileged}. Unlike concept bottleneck
+models \cite{koh2020}, the classification head
+operates directly on shared image features rather
+than on predicted biological concepts.
+
+The main scientific and technical contributions
+of this study are as follows:
+
+\begin{itemize}
+
+\item \textbf{Participant-Matched Transcriptomic
+Analysis:}
+A systematic differential expression analysis
+pipeline identifies gene expression alterations
+associated with peritoneal endometriotic lesions.
+
+\item \textbf{Transcriptomic Sensitivity Analysis:}
+A same-platform analysis assesses the consistency
+of molecular findings under reduced platform
+heterogeneity.
+
+\item \textbf{Compact Biological Representation:}
+Functional enrichment, rank-based pathway scoring,
+participant-level aggregation, and class-balanced
+standardization transform high-dimensional gene
+expression data into a five-dimensional biological
+representation for each lesion category.
+
+\item \textbf{Cross-Cohort Biological Knowledge
+Integration:}
+Transcriptomic pathway profiles from GSE141549
+are associated with laparoscopic lesion images
+from GLENDA v1.5 through shared lesion categories,
+without requiring patient-level correspondence.
+
+\item \textbf{Pathway-Guided Auxiliary Learning:}
+A shared ResNet-18 architecture jointly optimizes
+lesion classification and auxiliary pathway
+regression, incorporating structured biological
+targets during image-model training.
+
+\item \textbf{Biological Specificity Assessment:}
+Two class-permutation controls, randomized class
+targets, and randomized gene membership controls
+are employed to investigate whether performance
+changes arise from correct biological assignments
+or alternative auxiliary supervision effects.
+
+\item \textbf{Controlled Experimental Evaluation:}
+The proposed framework is evaluated through
+30 experimental runs and 150 case-grouped
+cross-validation fold evaluations, supported
+by multiple training and control seeds and
+paired case-cluster bootstrap analysis.
+
+\item \textbf{Explainable Image-Only Inference:}
+The framework preserves image-only classification
+at inference while providing comparative Grad-CAM
+visualizations and exploratory pathway regression
+outputs.
+
+\item \textbf{Interactive Research Prototype:}
+A unified software platform integrates lesion
+classification, comparative model predictions,
+class-level transcriptomic reference profiles,
+and scientific evaluation results.
+
+\end{itemize}
+
+The contribution of this study is not the invention
+of a new CNN backbone or a new pathway enrichment
+algorithm. Rather, it is the combination of
+cross-cohort biological supervision, controlled
+assessment of biological specificity, and explainable
+image classification in the context of endometriosis.
+
+Although the proposed model demonstrates improvements
+in several classification metrics, the experimental
+findings do not conclusively establish a performance
+advantage attributable specifically to the correct
+biological pathway assignments.
+
+Therefore, the novelty of the study is positioned
+within its methodological integration and experimental
+design rather than a claim of confirmed biological
+or clinical superiority.
+
+
+\section{Related Work}
+
+\subsection{Transcriptomic Analysis of Endometriosis}
+
+Transcriptomic profiling provides an important approach for investigating the molecular heterogeneity of endometriosis and identifying disease-associated biological processes.
+
+Gabriel et al. developed EndometDB, a relational database containing microarray-based gene expression profiles and clinical information from endometrial, peritoneal, and endometriotic lesion samples. The associated GSE141549 dataset provides a resource for investigating gene expression differences across tissue and lesion categories \cite{gabriel2020,gse141549}.
+
+While the original study primarily established a transcriptomic database and an interactive expression exploration platform, the present study uses its publicly available data to perform participant-matched differential expression analysis, platform-restricted sensitivity analysis, and biological pathway target construction.
+
+Fonseca et al. investigated endometriosis heterogeneity through single-cell transcriptomic profiling of more than 370,000 cells. Their findings demonstrated tissue-specific molecular and cellular differences involving epithelial cells, stromal cells, inflammatory signaling, and vascular remodeling \cite{fonseca2023}.
+
+These findings support the investigation of biological differences across endometriosis lesion categories. However, unlike single-cell approaches, the present study uses bulk microarray expression data and therefore cannot resolve cell-type-specific transcriptional changes.
+
+Vissers et al. reviewed the role of fibrosis in endometriosis, highlighting the relevance of fibrotic processes and extracellular matrix remodeling to the biological characteristics of endometriotic lesions \cite{vissers2024}.
+
+For microarray studies, limma provides a statistical framework based on linear modeling and empirical Bayes moderation for differential expression analysis \cite{ritchie2015}.
+
+Functional annotation resources, including Gene Ontology and Reactome, support the interpretation of gene expression changes at the level of biological processes and pathways \cite{ashburner2000,gillespie2022}. Functional enrichment tools such as g:Profiler further facilitate pathway-level interpretation of differentially expressed gene sets \cite{kolberg2023}.
+
+Building upon these approaches, EndoXAI investigates the transformation of transcriptomic findings into structured biological targets for auxiliary image-model supervision.
+
+\subsection{Explainable Artificial Intelligence in Medical Imaging}
+
+Grad-CAM highlights image regions contributing to model predictions \cite{selvaraju2017}, but does not independently establish their molecular characteristics.
+
+\subsection{Laparoscopic Image Analysis of Endometriosis}
+In laparoscopic image analysis for endometriosis, the publicly available GLENDA dataset (v1.5) provides annotated frames across peritoneal, ovarian, uterine, and deep infiltrating endometriosis (DIE) lesions alongside non-pathological frames, supporting lesion localization and classification research \cite{leibetseder2020glenda}. However, visual appearance varies substantially across anatomical locations and lesion subtypes, and small case counts in non-peritoneal categories complicate reliable generalization. Moreover, while visual attribution methods such as Grad-CAM highlight salient image regions \cite{selvaraju2017}, spatial heatmaps alone remain correlational and do not verify whether a model relies on lesion-specific visual evidence or capture molecular or pathway-level associations.
+
+
+\subsection{Biologically Guided Deep Learning}
+
+Multi-task learning enables a model to learn shared
+representations by optimizing multiple related
+objectives \cite{caruana1997multitask}. Auxiliary
+learning objectives can introduce additional
+supervision during training without requiring
+additional inputs during inference.
+
+The learning using privileged information paradigm
+investigates the use of supplementary information
+that is available during training but unavailable
+during inference \cite{vapnik2009privileged}.
+
+In medical imaging, Chen et al. developed a
+privileged multimodal knowledge learning framework
+that transfers information from a multimodal teacher
+network to a unimodal student network for medical
+image segmentation \cite{chen2022privileged}.
+This approach demonstrates the potential of
+training-time multimodal supervision while
+maintaining unimodal inference.
+
+The integration of molecular information and visual
+representations has also been investigated in
+computational pathology. Schmauch et al. introduced
+HE2RNA, a deep learning model that predicts tumor
+gene expression from corresponding histopathological
+whole-slide images \cite{schmauch2020he2rna}.
+
+More recently, Chen et al. introduced OmiCLIP,
+a visual-omics foundation model trained using
+approximately 2.2 million paired tissue image
+and transcriptomic observations across 32 organs
+\cite{chen2025omiclip}. These studies illustrate
+the potential of learning associations between
+tissue morphology and molecular characteristics
+when paired multimodal data are available.
+
+Concept Bottleneck Models incorporate interpretable
+intermediate representations into predictive
+architectures \cite{koh2020}. However, the proposed
+EndoXAI architecture differs from this formulation
+because its classification head operates directly
+on shared visual features rather than on predicted
+pathway coordinates.
+
+In contrast to approaches based on matched molecular
+and imaging observations, EndoXAI investigates
+class-level biological supervision derived from
+independent transcriptomic and laparoscopic imaging
+cohorts. The proposed model uses five standardized
+pathway targets as an auxiliary regression objective
+while preserving image-only classification
+at inference.
+
+Since the auxiliary targets are deterministic
+functions of the lesion class, potential performance
+improvements may arise from target geometry or
+generic auxiliary learning effects rather than
+biological specificity.
+
+To investigate this distinction, the present study
+compares correctly assigned biological targets
+with class-permutation controls, randomized class
+targets, and randomized gene membership controls.
+
+This experimental formulation enables the
+assessment of cross-cohort biological supervision
+without assuming patient-specific molecular
+correspondence or validated molecular activity
+prediction from laparoscopic images.
+
+Table~\ref{tab:related_work_comparison} summarizes
+the methodological differences between selected
+related studies and the proposed EndoXAI framework. 
+
+\begin{table*}[!tp]
+\centering
+\caption{Methodological Comparison of Related
+Multimodal Learning Approaches and EndoXAI}
+\label{tab:related_work_comparison}
+\resizebox{\textwidth}{!}{
+\begin{tabular}{llll}
+\toprule
+\textbf{Study} &
+\textbf{Application} &
+\textbf{Supervision Strategy} &
+\textbf{Molecular--Image Relationship} \\
+\midrule
+
+HE2RNA \cite{schmauch2020he2rna} &
+Tumor gene expression prediction &
+Transcriptomic regression &
+Matched molecular and image data \\
+
+Chen et al. \cite{chen2022privileged} &
+Medical image segmentation &
+Multimodal knowledge distillation &
+Not applicable (imaging modalities) \\
+
+OmiCLIP \cite{chen2025omiclip} &
+Visual-omics representation learning &
+Contrastive learning &
+Paired spatial transcriptomic data \\
+
+\textbf{EndoXAI (Proposed)} &
+Endometriosis lesion classification &
+Pathway-guided auxiliary regression &
+Independent cohorts linked by lesion class \\
+
+\bottomrule
+\end{tabular}
+}
+\end{table*}
+
+
+
+
+\section{Materials and Methods}
+
+\subsection{Overall Framework}
+
+The EndoXAI framework consists of three main components: transcriptomic analysis, laparoscopic image analysis, and pathway-guided model integration.
+
+The transcriptomic component performs participant-matched differential expression analysis, same-platform sensitivity analysis, functional enrichment, pathway selection, and class-level biological pathway profiling.
+
+The resulting biological representation consists of five pathway scores for each of the three lesion categories: peritoneal, ovarian, and deep endometriosis.
+
+The laparoscopic image analysis component establishes a baseline CNN for lesion classification and investigates model predictions using Grad-CAM.
+
+The integration component investigates whether the class-level biological pathway targets can provide additional supervision during image-model training.
+
+Because the transcriptomic and imaging datasets originate from independent sources, the two modalities are connected through shared lesion categories rather than patient-level associations.
+
+Randomized class targets and randomized gene membership controls were additionally constructed to support comparisons between biologically informed supervision and alternative auxiliary learning objectives.
+The integration stage employs a shared ResNet-18
+backbone \cite{he2016resnet} with parallel
+classification and auxiliary pathway regression
+heads, following the principles of multi-task
+learning \cite{caruana1997multitask}.
+
+The biological pathway profiles are constructed
+through rank-based scoring of five selected
+Reactome pathways, participant-level aggregation,
+and class-balanced standardization.
+
+The resulting class-level biological target matrix
+is used directly during model training. Each
+auxiliary configuration uses its corresponding
+$3 \times 5$ target matrix.
+
+The experimental framework consists of a matched
+image-only baseline, a pathway-guided model with
+correctly assigned biological targets, two
+class-permutation controls, randomized class
+targets, and randomized gene membership controls.
+
+All six experimental variants use the same
+two-head architecture. The image-only baseline
+is optimized using weighted cross-entropy,
+whereas the auxiliary variants additionally
+incorporate a mean squared error objective
+with an auxiliary loss coefficient of 0.1.
+
+Classification performance is evaluated through
+case-grouped out-of-fold predictions and paired
+case-cluster bootstrap analysis
+\cite{efron1993bootstrap}.
+
+The matched baseline and the proposed
+pathway-guided model are subsequently integrated
+into an interactive research prototype supporting
+image-only classification, comparative Grad-CAM
+visualizations \cite{selvaraju2017}, class-level
+biological reference profiles, and experimental
+result visualization.
+
+Fig.~\ref{fig:overall_framework} illustrates
+the overall EndoXAI workflow, including the
+independent data sources, class-level biological
+supervision, controlled experimental evaluation,
+and research prototype.
+
+\begin{figure*}[!tp]
+    \centering
+    \includegraphics[width=0.88\textwidth,height=0.39\textheight,keepaspectratio]
+        {figures/overall_framework.pdf}
+    \caption{EndoXAI workflow. Independent GLENDA and GSE141549 cohorts are linked by lesion class. Pathway targets guide training. Inference uses images alone.}
+    \label{fig:overall_framework}
+\end{figure*}
+
+\subsection{Transcriptomic Dataset and Study Design}
+The publicly available GEO dataset GSE141549 \cite{gse141549} contains 408 samples and 28,247 microarray probes corresponding to 19,745 unique genes. The primary analysis selected peritoneal tissue from participants with endometriosis (PP) and black, red, and white peritoneal lesions (PeLB, PeLR, and PeLW). Participant matching yielded 50 samples from 20 participants, comprising 20 peritoneal tissue and 30 lesion samples. Healthy control peritoneum (CP) was not included. The gene-level analysis used 40 participant-condition profiles. Table~\ref{tab:dataset} summarizes the dataset.
+
+\begin{table}[htbp]
+\caption{Transcriptomic Dataset Characteristics}
+\label{tab:dataset}
+\centering
+\begin{tabular}{lr}
+\toprule
+\textbf{Characteristic} & \textbf{Value} \\
+\midrule
+Original samples & 408 \\
+Microarray probes & 28,247 \\
+Unique genes & 19,745 \\
+Selected samples & 50 \\
+Peritoneal tissue samples & 20 \\
+Peritoneal lesion samples & 30 \\
+Matched participants & 20 \\
+Same-platform participants & 16 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\subsection{Transcriptomic Data Preprocessing and Exploratory Analysis}
+
+The transcriptomic analysis was conducted using the previously log-transformed, normalized, and batch-corrected expression matrix provided with GSE141549. Therefore, no additional normalization, logarithmic transformation, or batch correction was applied.
+
+Initial quality control included checking sample identifiers, probe annotations, missing expression values, numerical consistency, and sample-level expression distributions. Sample metadata were aligned with the expression matrix using GEO annotations. Participant associations were obtained from the retained \texttt{verified\_sample\_patient\_links.csv} mapping, which records eight-probe expression-value matches to EndometDB records \cite{endometdb2020}. SL codes alone were not treated as definitive participant identifiers because clinical metadata inconsistencies were observed. All 50 primary-analysis samples had recorded eight-probe matches. The original mapping-generation code was unavailable for independent reconstruction.
+
+Samples explicitly annotated as replicates were excluded from the primary analysis. Red, black, and white peritoneal lesions were combined into a single peritoneal lesion category.
+
+For participants with multiple samples belonging to the same analysis group, expression values were averaged at the probe level. Probes associated with the same gene symbol were subsequently aggregated using their arithmetic mean.
+
+This procedure produced a gene-level expression matrix containing 19,745 genes across 40 participant-condition profiles, representing 20 matched peritoneal tissue and peritoneal lesion pairs.
+
+Principal component analysis (PCA) was performed separately on the 50 selected tissue samples at the probe level to explore expression variability before participant-level aggregation. Zero-variance probes were excluded, and PCA was computed using full singular value decomposition with feature centering but without additional variance scaling.
+
+The first two principal components were retained for exploratory visualization.
+
+
+\subsection{Differential Expression and Sensitivity Analysis}
+
+Gene-level differential expression analysis was performed using the limma package in R \cite{ritchie2015}. A participant-adjusted linear model was employed to account for inter-individual expression variability across 20 matched participants.
+
+For each gene, the statistical model was defined as
+
+\begin{equation}
+Y_{gij} = \alpha_g + \gamma_{gi}
++ \beta_g L_{ij} + \varepsilon_{gij},
+\label{eq:limma_model}
+\end{equation}
+
+where $Y_{gij}$ represents the expression of gene $g$ for participant $i$ under condition $j$, $\alpha_g$ is the intercept, $\gamma_{gi}$ denotes the participant-specific fixed effect, $L_{ij}$ is the lesion indicator, $\beta_g$ represents the lesion-associated expression difference, and $\varepsilon_{gij}$ is the residual error.
+
+The linear model was fitted using \texttt{lmFit()}, followed by empirical Bayes variance moderation using \texttt{eBayes()}. Peritoneal tissue was used as the reference condition. Positive and negative log fold-change (logFC) values indicated higher and lower expression in peritoneal lesions, respectively.
+
+Multiple hypothesis testing was addressed using the Benjamini--Hochberg procedure to control the false discovery rate (FDR) \cite{benjamini1995}. Genes with adjusted $p < 0.05$ were considered statistically significant without an additional absolute logFC threshold.
+
+To assess sensitivity to platform-related variability, participants whose candidate samples spanned both GPL10558 and GPL13376 were excluded. Four participants were removed, leaving 16 participants with 16 PP and 23 lesion samples before aggregation. Both platforms remained represented, but each retained participant contributed samples from only one platform. The same model and significance criterion were applied to the 32 aggregated profiles. A supplementary probe-level analysis used the paired design before gene-symbol aggregation.
+
+Consistency between the primary and same-platform analyses was assessed using significant DEG overlap and Pearson and Spearman correlations of gene-level logFC estimates. Since the restricted subset was derived from the original cohort, this comparison was considered a sensitivity analysis rather than independent external validation.
+
+The analyses used R 4.6.1 and limma 3.68.5.
+
+
+\subsection{Functional Enrichment and Pathway Selection}
+
+Functional enrichment analysis was performed using
+the g:Profiler g:GOSt REST API for \textit{Homo sapiens}
+\cite{kolberg2023}. Gene Ontology Biological Process (GO:BP) and Reactome (REAC) were selected as annotation sources. Reactome provides curated information about molecular reactions and biological pathways \cite{gillespie2022}.
+
+Significant genes with higher and lower expression in peritoneal lesions were analyzed separately to preserve the direction of differential expression. Unordered gene lists were submitted using a custom background consisting of the genes tested in the differential expression analysis. False discovery rate correction was applied, and terms with adjusted $p < 0.05$ were considered statistically significant.
+
+To reduce ambiguity arising from gene identifier conversion, an additional enrichment analysis was performed using strict one-to-one mapping between gene symbols and Ensembl gene identifiers. Unmapped symbols, symbols associated with multiple Ensembl identifiers, and identifiers shared by multiple symbols were excluded.
+
+The strict background contained 18,393 unique Ensembl
+gene identifiers. All four strict-mapping enrichment
+queries were performed on October 20, 2026, using the
+same g:Profiler data version
+(\texttt{e114\_eg62\_p19\_9dc92ac8}).
+The same-platform enrichment analysis was performed
+using the same strict background and statistical
+settings. Reactome terms were matched across the
+primary and same-platform analyses using their stable
+pathway identifiers. The general Reactome root term
+was excluded from the comparison.
+
+Among 54 Reactome terms supported in the same direction in both analyses (40 higher and 14 lower), five representative pathways were manually selected to construct a compact panel spanning different biological processes. This exploratory selection was not an automated ranking or optimization procedure:
+
+\begin{itemize}
+    \item Extracellular matrix organization (R-HSA-1474244).
+    \item Mitotic cell cycle (R-HSA-69278).
+    \item COPI-dependent Golgi-to-ER retrograde traffic (R-HSA-6811434).
+    \item Signaling by GPCR (R-HSA-372790).
+    \item Biological oxidations (R-HSA-211859).
+\end{itemize}
+
+The selected pathways provide a compact biological representation of extracellular matrix remodeling, cell-cycle regulation, intracellular transport, receptor-mediated signaling, and metabolic processes.
+
+Enrichment findings were interpreted as statistical associations rather than direct evidence of pathway activation, inhibition, or causal biological mechanisms.
+
+
+\subsection{Biological Pathway Profile Construction}
+\label{subsec:bio_profiles}
+
+To construct biological supervision targets for the image model, transcriptomic samples were grouped into three lesion categories: peritoneal, ovarian, and deep endometriosis.
+
+Peritoneal lesions included PeLR, PeLB, and PeLW samples, ovarian lesions included OMA samples, and deep lesions included DiEIn, DiEB, REV, and SuL samples. Replicate samples and samples without directly verified participant associations were excluded.
+
+The resulting dataset contained 191 tissue samples, comprising 76 peritoneal, 28 ovarian, and 87 deep endometriosis samples. Following probe aggregation, the expression matrix contained 19,745 genes. Strict one-to-one Ensembl identifier mapping reduced this matrix to 18,393 genes across 191 samples.
+
+Expression values were checked for numerical validity, missing values, and non-finite entries. Sample identifiers and participant associations were also verified. No missing-value imputation was required.
+
+Pathway gene sets were constructed using the Reactome Ensembl-to-pathway reference mapping \cite{gillespie2022}. Only human Ensembl gene identifiers present in the expression matrix were retained. Each selected pathway was required to contain at least ten measured genes. The measured gene counts were 305, 491, 90, 658, and 195 in panel order, corresponding to reference coverage of 89.71, 83.08, 84.91, 83.93, and 85.90\%, respectively. Pathway selection was based on lesion-versus-PP enrichment, whereas subsequent scoring used lesion samples only; therefore, the scores do not encode lesion-versus-PP fold changes.
+
+\subsubsection{Rank-Based Pathway Scoring}
+
+Genes were ranked independently within each sample according to their expression values in ascending order. Tied expression values were assigned average ranks.
+
+For sample $s$ and pathway $k$, the pathway score was calculated as
+
+\begin{equation}
+S_{s,k} =
+\frac{
+\frac{1}{m_k}\sum_{g \in P_k} r_{s,g}
+-\frac{N+1}{2}
+}{
+N-m_k
+},
+\label{eq:pathway_score}
+\end{equation}
+
+where $P_k$ denotes the measured gene set associated with pathway $k$, $m_k=|P_k|$ is its size, $N=18,393$ is the total number of measured genes, and $r_{s,g}$ is the expression rank of gene $g$ within sample $s$.
+
+The resulting scores are bounded between $-0.5$ and $0.5$. Positive values indicate relatively higher expression ranks of pathway-associated genes within a sample, whereas negative values indicate relatively lower ranks.
+
+\subsubsection{Participant and Class-Level Aggregation}
+
+To prevent participants with multiple tissue samples from receiving disproportionate weight, sample-level scores were first averaged within each participant and lesion category:
+
+\begin{equation}
+A_{i,c,k} =
+\frac{1}{n_{i,c}}
+\sum_{s \in \mathcal{S}_{i,c}} S_{s,k},
+\label{eq:participant_score}
+\end{equation}
+
+where $\mathcal{S}_{i,c}$ denotes the samples belonging to participant $i$ and lesion category $c$, and $n_{i,c}$ is the corresponding sample count.
+
+This procedure produced 135 participant--lesion profiles, comprising 54 peritoneal, 25 ovarian, and 56 deep endometriosis profiles. These profiles represented 96 distinct participants, of whom 36 contributed to more than one lesion category. Consequently, profiles across categories are not necessarily independent.
+
+Class-level pathway profiles were subsequently obtained by averaging participant-level scores:
+
+\begin{equation}
+M_{c,k} =
+\frac{1}{N_c}
+\sum_{i \in \mathcal{I}_c} A_{i,c,k},
+\label{eq:class_profile}
+\end{equation}
+
+where $\mathcal{I}_c$ denotes the participants contributing to class $c$, and $N_c$ is the corresponding participant count.
+
+\subsubsection{Class-Balanced Standardization}
+
+To account for unequal participant counts across lesion categories, class-balanced standardization was applied at the participant level.
+
+Each participant--lesion profile was assigned a normalized weight of
+
+\begin{equation}
+w_{i,c} = \frac{1}{C N_c},
+\label{eq:class_weight}
+\end{equation}
+
+where $C=3$ is the number of lesion categories.
+
+The weighted mean and standard deviation for pathway $k$ were calculated as
+
+\begin{equation}
+\mu_k =
+\sum_c \sum_{i \in \mathcal{I}_c}
+w_{i,c} A_{i,c,k},
+\label{eq:weighted_mean}
+\end{equation}
+
+\begin{equation}
+\sigma_k =
+\sqrt{
+\sum_c \sum_{i \in \mathcal{I}_c}
+w_{i,c}(A_{i,c,k}-\mu_k)^2
+}.
+\label{eq:weighted_std}
+\end{equation}
+
+The final standardized class-level pathway targets were obtained as
+
+\begin{equation}
+T_{c,k} =
+\frac{M_{c,k}-\mu_k}{\sigma_k}.
+\label{eq:scaled_target}
+\end{equation}
+
+All scaling parameters were verified to be finite, and pathways were required to have nonzero standard deviations.
+
+This procedure generated a $3 \times 5$ biological target matrix, which was exported as \texttt{cnn\_pathway\_targets.json} for auxiliary supervision during image model training.
+
+A platform-restricted profiling analysis was additionally performed using samples associated with GPL13376. The original scaling parameters were retained to enable direct comparison with the primary class-level profiles.
+
+\subsubsection{Randomized Control Targets}
+
+Two randomized control strategies were implemented to investigate whether potential improvements in image classification could be attributed to biologically informed supervision rather than merely introducing an additional learning objective.
+
+For both control strategies, target matrices were
+generated using five reproducible random seeds
+(11, 22, 33, 44, and 55). The final balanced model
+evaluation used control seeds 11, 22, and 33
+for each randomized control family.
+
+\paragraph{Random Class Target Control}
+
+Random target matrices with the same dimensions as the biological target matrix were generated using independent standard normal random values.
+
+Each coordinate was subsequently standardized and rescaled to match the corresponding mean and population standard deviation of the biological class-level targets:
+
+\begin{equation}
+R_{c,k} =
+\bar{T}_k +
+s_{T,k}
+\frac{Z_{c,k}-\bar{Z}_k}{s_{Z,k}},
+\label{eq:random_class_target}
+\end{equation}
+
+where $Z_{c,k}$ denotes a randomly generated value, $\bar{Z}_k$ and $s_{Z,k}$ are its coordinate-wise mean and standard deviation, and $\bar{T}_k$ and $s_{T,k}$ are the corresponding statistics of the biological targets.
+
+This procedure preserved target dimensionality and coordinate-wise means and standard deviations without preserving biological meaning, pairwise class distances, or inter-coordinate correlations.
+
+The resulting control matrices were exported as \texttt{random\_class\_target\_controls.json}.
+
+\paragraph{Random Gene Membership Control}
+
+A second control strategy randomized gene-to-pathway associations while retaining the original expression data.
+
+For each random seed, a shared bijective permutation $\pi$ of the measured Ensembl gene universe was generated. Each pathway gene set was replaced by
+
+\begin{equation}
+P_k^{\mathrm{rand}} =
+\{\pi(g):g \in P_k\}.
+\label{eq:random_membership}
+\end{equation}
+
+Using a shared permutation preserved pathway gene-set sizes and overlap counts while disrupting the original biological gene-to-pathway assignments.
+
+Sample-level pathway scores were recalculated using the randomized gene sets. The same participant-level aggregation, class-level averaging, and class-balanced standardization procedures were subsequently applied, with scaling parameters independently estimated for each randomized control.
+
+The resulting control targets were exported as \texttt{random\_membership\_controls.json}.
+
+Together, these control strategies were designed to distinguish the potential contribution of biological pathway information from the effects of generic auxiliary supervision and randomized gene-set structure.
+
+Importantly, the biological targets represent class-level transcriptomic characteristics rather than molecular measurements obtained from individual laparoscopic images. No patient-level correspondence between the transcriptomic and imaging datasets was established. Therefore, these targets were designed for training-time auxiliary supervision rather than validated patient-specific molecular activity prediction.
+
+\subsection{Laparoscopic Image Dataset}
+
+Laparoscopic images were obtained from GLENDA v1.5 (Gynecologic Laparoscopy ENdometriosis DAtaset) \cite{leibetseder2020glenda}, released by the Institute of Information Technology (ITEC) at Klagenfurt University for non-commercial scientific research. According to its documentation, the dataset was created with the help of medical experts in endometriosis treatment and is intended for binary endometriosis classification and for lesion detection and localization. It comprises 373 annotated video frames from 102 surgical cases, carrying 628 region annotations in four pathological categories (peritoneum, ovary, uterus, and deep infiltrating endometriosis, DIE), together with 13,438 non-pathological frames that carry no region annotations. Annotations follow a COCO-style format with polygon segmentations and bounding boxes. A frame may contain several annotations, possibly of different categories, and annotated frames may belong to longer sequences of consecutive frames showing the same condition; frames from the same case are therefore often visually similar. Table~\ref{tab:glenda_dataset} summarizes the annotated categories.
+
+\begin{table}[htbp]
+\caption{Annotated Categories in GLENDA v1.5 (Counts from the Distributed COCO File)}
+\label{tab:glenda_dataset}
+\centering
+\resizebox{\columnwidth}{!}{
+\begin{tabular}{lrrrc}
+\toprule
+\textbf{Category} & \textbf{Cases} & \textbf{Frames} & \textbf{Annotations} & \textbf{Main analysis} \\
+\midrule
+Peritoneum & 84 & 257 & 489 & Yes \\
+Ovary      & 27 & 53  & 54  & Yes \\
+DIE        & 29 & 55  & 59  & Yes \\
+Uterus     & 11 & 17  & 26  & No  \\
+\midrule
+Total      & 102 & 373 & 628 & -- \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+Frames in Table~\ref{tab:glenda_dataset} are counted for every category in which they appear; nine frames contain more than one category (the category rows sum to 382 frames, whereas the total is 373). The dataset statistics page lists 25 uterus annotations.
+
+In the distributed COCO file, the DIE category is named \texttt{Endo-TIE}. Its statistics (29 cases, 55 frames, 59 annotations) coincide with those reported by the dataset authors for the DIE class, and the category is referred to as DIE throughout this paper. The dataset documentation defines DIE as non-shallow endometriosis located at specific sites such as the rectum, the rectovaginal space, or the uterine ligaments, and notes that, owing to the variety of involved locations, no distinct visual appearance can be attributed to this class.
+
+The image categories were linked to the transcriptomic lesion groups only through their category names (peritoneal, ovarian, and deep endometriosis). The image-side DIE class is defined by anatomical location, whereas the transcriptomic deep group was assembled from the sample types DiEIn, DiEB, REV, and SuL (Section~\ref{subsec:bio_profiles}). This correspondence has not been validated clinically in this study and is treated as an assumption (Section~\ref{sec:limitations}).
+
+Uterus frames (17 frames, 11 cases) were excluded from the main experiments because the transcriptomic analysis addressed peritoneal, ovarian, and deep lesions and because the category is represented by few cases; they were retained only in a supplementary whole-frame experiment (Section~\ref{subsec:image_results}).
+
+
+\subsection{Image Preprocessing and Data Splitting}
+
+\paragraph{Lesion Crops}
+Because the transcriptomic targets are defined per lesion category, the main image model classifies lesion regions instead of whole frames. For each annotation, a square crop centered on the bounding box was extracted with side length
+\begin{equation}
+s = 1.25 \cdot \max(w, h),
+\label{eq:crop_size}
+\end{equation}
+where $w$ and $h$ denote the bounding box width and height, adding context around the lesion; the part of the crop lying outside the frame was filled with black. Crops were saved as JPEG images (quality 95), resized to $224 \times 224$ pixels, and normalized with ImageNet statistics. Annotations with a box edge shorter than 24~px (27, all peritoneal) and all uterus annotations (26) were discarded, leaving 575 crops. Fifteen of these crops (seven peritoneal and eight DIE)
+originated from nine frames containing more than one
+lesion category and were excluded from the main analysis.
+
+This exclusion was applied to reduce ambiguity
+arising from the presence of multiple lesion
+categories in the source frames and to maintain
+a consistent single-class auxiliary supervision
+protocol.
+
+The final dataset therefore comprised 560 lesion
+crops (Table~\ref{tab:lesion_crops}).
+
+\begin{table}[htbp]
+\caption{Lesion Crops Used in the Main Analysis}
+\label{tab:lesion_crops}
+\centering
+\resizebox{\columnwidth}{!}{
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Category} & \textbf{Crops after filtering} & \textbf{Multi-category (excluded)} & \textbf{Main analysis} \\
+\midrule
+Peritoneum & 462 & 7  & 455 \\
+Ovary      & 54  & 0  & 54  \\
+DIE        & 59  & 8  & 51  \\
+\midrule
+Total      & 575 & 15 & 560 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\paragraph{Data Splitting}
+Annotated frames of the same case are strongly correlated, and the case identifier can be parsed from the frame file names (\texttt{c\_<case>\_v\_<video>\_f\_<frame>}). Splitting was therefore performed at the case level using five-fold \texttt{StratifiedGroupKFold} \cite{pedregosa2011scikit} (shuffled, seed 42). Groups were surgical cases for annotated frames and video identifiers for non-pathological frames; the non-pathological frames of the five videos that also contain annotated frames were assigned to the corresponding case, giving 117 groups (102 annotated cases and 15 additional videos). Stratification used the primary class of each frame (uterus, ovary, DIE, peritoneum, or no pathology, in order of rarity). Each crop inherited the fold of its parent frame, and an automatic check confirmed that no group appeared in more than one fold. Before the exclusion of multi-category frames, ovarian test crops originated from 1--8 cases per fold and DIE test crops from 4--8 cases; in one fold, all ovarian test crops came from a single case.
+
+After filtering, the 560 crops originated from 98 case groups, including 26 with DIE crops. Held-out crop counts for folds 0--4 were 120, 103, 125, 95, and 117, respectively. All balanced variants used the same frozen assignments. Integrity checks found no overlap in case, group, source-image or annotation identifiers across folds; this reduces leakage risk but does not independently establish patient identity.
+
+\paragraph{Training Details}
+Class imbalance was handled with inverse-frequency class weights in the loss (Section~\ref{subsec:baseline}). Training images were resized to $240 \times 240$, randomly cropped to $224 \times 224$ (scale 0.6--1.0, aspect ratio 0.9--1.1), flipped horizontally and vertically, rotated by up to $\pm 20^{\circ}$, and color-jittered (brightness, contrast, and saturation 0.3). No separate validation split was used because of the small number of cases per category: models were trained for a fixed number of epochs, the final weights were evaluated, and no model selection was performed on the test folds. The learning rate and the number of epochs ($10^{-4}$ and 20) were chosen by comparing out-of-fold results in preliminary whole-frame lesion-type experiments that used the same fold assignment; no hyperparameter search was run on the crop task. This may introduce a small optimistic bias, which is noted in Section~\ref{sec:limitations}.
+
+
+\subsection{Baseline Convolutional Neural Network}
+\label{subsec:baseline}
+
+The historical image-only reference baseline (A$_{\mathrm{ref}}$) is an ImageNet \cite{deng2009imagenet}-pretrained ResNet-18 whose final layer was replaced by a three-way linear layer (peritoneum, ovary, DIE) with softmax applied for evaluation. It was trained with class-weighted cross-entropy, where the weight of class $c$ is
+\begin{equation}
+w_c = \frac{N}{3 \cdot N_c},
+\label{eq:class_weight_img}
+\end{equation}
+with $N$ denoting the number of training crops and $N_c$ the number of training crops of class $c$. The optimizer was AdamW \cite{loshchilov2019adamw} (learning rate $10^{-4}$, weight decay $10^{-2}$) with cosine annealing \cite{loshchilov2017sgdr} over 20 epochs and a batch size of 16, using PyTorch \cite{paszke2019pytorch} on a CPU. Training was repeated with three seeds (42, 43, 44); the model of fold $k$ used $\text{seed} + k$. ResNet-18 was chosen for its modest capacity relative to the amount of data; EfficientNet-B0 was tried only in the preliminary whole-frame experiments, without improvement, and was not evaluated on crops.
+
+Out-of-fold predictions of the five folds were pooled for each seed. Metrics were one-vs-rest area under the ROC curve (AUROC) and average precision (AP) per category and macro-averaged, together with balanced accuracy and macro F1 computed from the arg-max prediction. Reference levels are 0.5 for AUROC, the category prevalence for AP (0.812, 0.096, and 0.091), and $1/3$ for balanced accuracy. Variability across folds (the standard deviation of fold-level macro AUROC) is reported in addition to variability across seeds, because the latter understates the uncertainty caused by sampling of cases.
+
+Because the categories differ markedly in lesion box size (median box width and height of roughly 60~px for peritoneum, 170--180~px for ovary, and 145--150~px for DIE), a non-visual reference was added: a multinomial logistic regression on the logarithms of box width, height, and area, with balanced class weights, trained on the same folds.
+
+Two supplementary whole-frame models (ResNet-18, $224 \times 384$ input) were trained on the same data: (i) a binary pathology versus no-pathology classifier (five-fold, case- and video-grouped; class-balanced sampling of 1,000 frames per epoch, 8 epochs, learning rate $3 \times 10^{-5}$, epoch selected on an inner grouped validation split), evaluated with AUROC, AP, and sensitivity at 95\% specificity; and (ii) a multi-label lesion-type classifier with four sigmoid outputs including uterus (binary cross-entropy with positive weights clipped at 10, learning rate $10^{-4}$, 20 epochs, cosine schedule).
+
+\paragraph{Matched GPU Baseline}
+For the balanced integration experiments, a fresh image-only baseline, A$_{\mathrm{gpu}}$, was trained using the same two-head implementation, data partitions, transformations, class weighting, optimizer, schedule and training seeds as the auxiliary variants. Its auxiliary loss is omitted ($\lambda=0$); only classification contributes to optimization. A$_{\mathrm{ref}}$ remains the historical CPU reference for the original image and explainability analyses, whereas A$_{\mathrm{gpu}}$ is the matched comparator for model C. Numerical reproducibility across the historical CPU and CUDA environments has not been established.
+
+\subsection{Grad-CAM Visualization}
+
+For the historical A$_{\mathrm{ref}}$ model, visual explanations were generated with Grad-CAM \cite{selvaraju2017} on the last convolutional block of the ResNet-18, using the logit of the true category as the target ($7 \times 7$ maps, bilinearly upsampled to $224 \times 224$ and min-max normalized for each crop). Every crop was explained by the fold model that had not seen it during training (seed 42). Because Grad-CAM maps are coarse and visual inspection is subjective, three quantitative analyses were added.
+
+\paragraph{Localization}
+The fraction of map mass inside the lesion polygon $M$ was computed as
+\begin{equation}
+f_{\text{in}} = \frac{\sum_{(x,y) \in M} \hat{A}(x,y)}{\sum_{(x,y)} \hat{A}(x,y)},
+\label{eq:gradcam_mass}
+\end{equation}
+where $\hat{A}$ is the normalized map, and compared with (a) the area fraction of the polygon, which corresponds to a uniform map, and (b) a center-prior map, an isotropic Gaussian centered on the crop with a standard deviation of 0.25 of the crop side. The second reference is needed because crops are centered on the annotated box: a map that merely highlights the center already overlaps the lesion. We also report whether the map maximum falls inside the polygon and the fraction of map mass in the outer 10\% border of the crop (36\% of its area).
+
+\paragraph{Masking}
+To test whether a prediction depends on the lesion content, the polygon pixels were replaced by the ImageNet mean color (zero after normalization) and the drop in the true-category probability, $p - p_M$, was measured. As a control, a displaced copy of the polygon (same shape and area, obtained by circular shifts; the least-overlapping of eight candidates, with a mean overlap of 0.13--0.18 with the polygon) was masked in the same way. The reported quantity is
+\begin{equation}
+\Delta = (p - p_M) - (p - p_{M'}) = p_{M'} - p_M,
+\label{eq:masking_delta}
+\end{equation}
+i.e., the additional probability loss caused by masking the lesion rather than an equally large unrelated region. A variant masked all lesions annotated in the frame; subgroup analyses excluded crops with neighboring lesions and annotations drawn as four-vertex polygons (49 of 628).
+
+\paragraph{Uncertainty}
+Ninety-five percent percentile intervals were obtained with a case-level (cluster) bootstrap \cite{efron1993bootstrap} with 1,000 resamples of the surgical cases, because crops from the same case are not independent.
+
+\subsection{Pathway-Guided Model Integration}
+\label{subsec:pathway_integration}
+
+The proposed pathway-guided model (C) integrates
+class-level transcriptomic knowledge into
+laparoscopic image classification through an
+auxiliary learning objective.
+
+The architecture follows the general principles
+of multi-task learning \cite{caruana1997multitask}
+and employs an ImageNet-pretrained ResNet-18
+backbone \cite{he2016resnet,deng2009imagenet}
+with two parallel prediction heads.
+
+\subsubsection{Shared Feature Extraction}
+
+The ResNet-18 backbone extracts visual features
+from the input lesion crop. Following global
+average pooling, a 512-dimensional feature
+representation is obtained:
+
+\begin{equation}
+    \mathbf{h}_i = f_{\theta}(x_i),
+    \qquad
+    \mathbf{h}_i \in \mathbb{R}^{512},
+    \label{eq:shared_features}
+\end{equation}
+
+where $x_i$ denotes the input lesion image and
+$f_{\theta}$ represents the shared feature
+extractor.
+
+The resulting representation is independently
+processed by the classification and auxiliary
+pathway regression heads.
+
+\subsubsection{Classification Head}
+
+The classification head maps the shared feature
+representation to three class logits:
+
+\begin{equation}
+    \mathbf{z}_i =
+    W_c\mathbf{h}_i + \mathbf{b}_c,
+    \label{eq:classification_head}
+\end{equation}
+
+where $\mathbf{z}_i \in \mathbb{R}^{3}$ corresponds
+to peritoneal, ovarian, and deep infiltrating
+endometriosis (DIE).
+
+Class scores are obtained using the softmax
+function:
+
+\begin{equation}
+    p_{i,c} =
+    \frac{\exp(z_{i,c})}
+    {\sum_{j=1}^{3}\exp(z_{i,j})}.
+    \label{eq:softmax}
+\end{equation}
+
+The predicted lesion class is determined by the
+maximum class score.
+
+\subsubsection{Auxiliary Pathway Regression Head}
+
+The auxiliary head maps the same 512-dimensional
+feature representation to five continuous
+regression outputs:
+
+\begin{equation}
+    \hat{\mathbf{t}}_i =
+    W_p\mathbf{h}_i + \mathbf{b}_p,
+    \label{eq:auxiliary_head}
+\end{equation}
+
+where $\hat{\mathbf{t}}_i \in \mathbb{R}^{5}$.
+
+No output activation function is applied to
+the auxiliary head, allowing both positive
+and negative standardized target values.
+
+The classification head operates directly on
+the shared image features rather than on the
+predicted pathway coordinates. Consequently,
+the proposed architecture differs from
+concept bottleneck models \cite{koh2020},
+in which intermediate concepts are used to
+produce the final prediction.
+
+\subsubsection{Class-Level Biological Supervision}
+
+The standardized biological target matrix
+described in Table~\ref{tab:pathway_targets}
+is exported to the image-learning pipeline
+through the
+\texttt{cnn\_pathway\_targets.json} artifact.
+
+The five target coordinates represent
+extracellular matrix organization, mitotic
+cell cycle, COPI-dependent Golgi-to-ER
+retrograde traffic, GPCR signaling, and
+biological oxidations.
+
+The GLENDA image labels \texttt{peritoneum},
+\texttt{ovar}, and \texttt{tie} are mapped to
+the transcriptomic categories peritoneal,
+ovarian, and deep endometriosis, respectively.
+
+For each training image, its ground-truth
+lesion category determines the corresponding
+auxiliary target vector:
+
+\begin{equation}
+    \mathbf{t}_i = T_{y_i,:},
+    \label{eq:target_assignment}
+\end{equation}
+
+where $T \in \mathbb{R}^{3 \times 5}$ denotes
+the class-level target matrix and $y_i$ is
+the ground-truth image class.
+
+The standardized target values are used
+directly without additional scaling.
+
+Because GLENDA and GSE141549 originate from
+independent cohorts, this correspondence
+represents a class-level association rather
+than patient-specific molecular matching.
+
+\subsubsection{Joint Optimization Objective}
+
+The classification objective is defined using
+class-weighted cross-entropy. Class weights
+are calculated independently within each
+training fold using the inverse-frequency
+weighting strategy described in
+Eq.~\ref{eq:class_weight_img}.
+
+For a training batch of size $B$, the
+classification loss is expressed as
+
+\begin{equation}
+    \mathcal{L}_{cls} =
+    -\frac{
+    \sum_{i=1}^{B} w_{y_i}\log(p_{i,y_i})
+    }{
+    \sum_{i=1}^{B} w_{y_i}
+    }.
+    \label{eq:weighted_ce}
+\end{equation}
+
+The auxiliary regression objective is defined
+using mean squared error (MSE):
+
+\begin{equation}
+    \mathcal{L}_{aux} =
+    \frac{1}{5B}
+    \sum_{i=1}^{B}
+    \sum_{k=1}^{5}
+    \left(\hat{t}_{i,k}-T_{y_i,k}\right)^2,
+    \label{eq:auxiliary_loss}
+\end{equation}
+
+where $\hat{t}_{i,k}$ denotes the predicted
+pathway coordinate and $T_{y_i,k}$ denotes
+its assigned class-level target.
+
+The total optimization objective is
+
+\begin{equation}
+    \mathcal{L}_{total} =
+    \mathcal{L}_{cls}
+    + \lambda \mathcal{L}_{aux},
+    \label{eq:joint_loss}
+\end{equation}
+
+where $\lambda$ controls the contribution
+of auxiliary supervision.
+
+For the proposed model and all auxiliary
+control configurations, $\lambda=0.1$.
+For the matched image-only baseline
+A$_{\mathrm{gpu}}$, $\lambda=0$ and the
+auxiliary loss computation is omitted.
+
+The auxiliary objective influences the
+classification task indirectly through
+gradients propagated to the shared
+feature extractor.
+
+\subsubsection{Image-Only Inference}
+
+During inference, only the laparoscopic
+lesion image is supplied to the model.
+Neither transcriptomic measurements nor
+ground-truth lesion labels are required.
+
+The classification head produces lesion
+class scores, while the auxiliary regression
+head of model C provides an exploratory
+five-dimensional output.
+
+These outputs represent regression toward
+class-level transcriptomic targets and
+should not be interpreted as validated
+measurements of patient-specific molecular
+activity.
+
+The classification scores are uncalibrated
+softmax outputs and should not be interpreted
+as clinically validated diagnostic
+probabilities.
+
+Fig.~\ref{fig:pathway_model_architecture}
+illustrates the proposed two-head architecture
+and its training-time auxiliary supervision.
+
+\begin{figure}[tbp]
+    \centering
+    \includegraphics[width=\columnwidth,height=0.35\textheight,keepaspectratio]
+        {figures/pathway_model_architecture.pdf}
+    \caption{Architecture of the proposed
+    pathway-guided model with a shared ResNet-18
+    backbone and parallel classification and
+    auxiliary regression heads. Class-level
+    transcriptomic targets provide auxiliary
+    supervision during training, while
+    classification at inference requires
+    only image data.}
+    \label{fig:pathway_model_architecture}
+\end{figure}
+
+\subsection{Experimental Evaluation}
+
+\paragraph{Experiments}
+
+The final balanced experimental protocol consists
+of six model variants evaluated using identical
+lesion crops and frozen case-grouped folds.
+
+The matched image-only baseline A$_{\mathrm{gpu}}$
+serves as the primary reference for the integration
+experiments. The historical baseline
+A$_{\mathrm{ref}}$ is retained separately for
+the original image analysis experiments.
+
+The experimental configurations are defined
+as follows:
+\nopagebreak[4]
+\begin{itemize}
+
+\item \textbf{A$_{\mathrm{gpu}}$ (Matched Baseline):}
+Image-only classification optimized using weighted
+cross-entropy without auxiliary regression loss.
+
+\item \textbf{C (Proposed Model):}
+Auxiliary regression toward correctly assigned
+class-level transcriptomic pathway targets.
+
+\item \textbf{D1 (First Class Permutation):}
+The biological target rows are reordered as
+$(1,2,0)$ using zero-based class indices.
+
+\item \textbf{D2 (Second Class Permutation):}
+The biological target rows are reordered as
+$(2,0,1)$ using zero-based class indices.
+
+\item \textbf{Random Class:}
+Auxiliary supervision using synthetic class
+target vectors matched to the coordinate-wise
+means and standard deviations of the biological
+targets.
+
+\item \textbf{Random Membership:}
+Auxiliary supervision using pathway profiles
+reconstructed after randomizing gene-to-pathway
+memberships while preserving gene-set sizes
+and overlap counts.
+
+\end{itemize}
+
+The two class permutations represent all possible
+complete derangements of the three lesion classes.
+They preserve the biological target vectors and
+their overall geometry while disrupting the
+original class-to-target correspondence.
+
+For all auxiliary control configurations, the
+ground-truth classification labels remain unchanged.
+Only the auxiliary regression targets are modified.
+
+Training seeds 42, 43, and 44 are used for all
+six experimental variants. For the Random Class
+and Random Membership families, each training
+seed is combined with control seeds 11, 22,
+and 33.
+
+Each experimental run consists of five independent
+fold trainings. The complete protocol comprises
+30 runs, 150 fold evaluations, and 3,000
+fold-epochs, as summarized in
+Table~\ref{tab:balanced_protocol}.
+
+The term balanced refers to the controlled
+experimental design and seed assignments rather
+than an equal distribution of lesion classes.
+
+The non-visual bounding-box-size reference
+is retained as a supplementary image analysis
+experiment.
+\begin{table}[htbp]
+\centering
+\caption{Balanced Experimental Protocol}
+\label{tab:balanced_protocol}
+\resizebox{\columnwidth}{!}{
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Variant} &
+\textbf{Runs} &
+\textbf{Folds} &
+\textbf{Fold-Epochs} &
+$\boldsymbol{\lambda}$ \\
+\midrule
+A$_{\mathrm{gpu}}$  & 3 & 15 & 300 & 0.0 \\
+C                   & 3 & 15 & 300 & 0.1 \\
+D1                  & 3 & 15 & 300 & 0.1 \\
+D2                  & 3 & 15 & 300 & 0.1 \\
+Random Class        & 9 & 45 & 900 & 0.1 \\
+Random Membership   & 9 & 45 & 900 & 0.1 \\
+\midrule
+\textbf{Total} &
+\textbf{30} &
+\textbf{150} &
+\textbf{3,000} & -- \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\paragraph{Metrics and Comparison}
+
+The two primary evaluation endpoints are macro
+area under the receiver operating characteristic
+curve (AUROC) and average precision (AP) for
+deep infiltrating endometriosis (DIE).
+
+Secondary evaluation metrics include class-level
+AUROC and AP, balanced accuracy, and macro F1.
+Macro AP, probability ensemble results,
+and crop-level and case-level error analyses
+are treated as exploratory evaluations.
+
+For each run (one training seed and target configuration), predictions from the
+five held-out folds are pooled to construct
+out-of-fold predictions for all 560 lesion crops.
+
+Performance is summarized using the mean and
+sample standard deviation across the three
+training seeds.
+
+For each randomized control family, metrics are
+first averaged across the three control seeds
+within each training seed. The resulting values
+are subsequently summarized across training seeds.
+
+To account for dependencies between lesion crops
+from the same surgical case, paired case-cluster
+bootstrap analysis is performed
+\cite{efron1993bootstrap}.
+
+A total of 1,000 bootstrap replicates are generated
+by sampling the 98 surgical case groups with
+replacement. All lesion crops associated with
+each sampled case are retained.
+
+The same bootstrap sample is applied to every run. Metrics are recomputed within runs and averaged within each variant before calculating paired differences between C and A$_{\mathrm{gpu}}$ or each auxiliary control.
+
+For a comparator model $v$, the performance
+difference is defined as
+
+\begin{equation}
+    \Delta_v = M_C - M_v,
+    \label{eq:paired_difference}
+\end{equation}
+
+where $M_C$ and $M_v$ denote the corresponding
+performance metrics of the proposed model
+and comparator, respectively.
+
+Unadjusted 95\% percentile confidence intervals
+are obtained from the 2.5th and 97.5th percentiles
+of the bootstrap difference distributions.
+
+These intervals account for case-level sampling
+variability conditional on the recorded training
+and control seeds. They do not represent
+uncertainty across arbitrary model retraining
+configurations.
+
+Confidence intervals containing zero are
+interpreted as inconclusive evidence of a
+performance difference. Comparisons against
+the auxiliary controls are interpreted cautiously
+because no multiple-comparison adjustment
+is applied.
+
+\paragraph{Confound and Robustness Analyses of the Image Model}
+These supplementary robustness analyses were
+conducted as part of the original image analysis
+experiments and are reported separately from
+the balanced pathway-guided model evaluation.
+
+
+\noindent (a) \textit{Size-matched comparison:} for each pair of categories, crops whose longer box edge lay within the intersection of the 5th--95th percentile ranges of the two categories were retained, and the pairwise AUROC was computed from the score $p_a / (p_a + p_b)$ of the seed-averaged probabilities, next to the AUROC of the box size alone in the same range (case-level bootstrap, 500 resamples).
+
+\noindent (b) \textit{Padding:} AUROC on crops whose black out-of-frame fraction was at most 2\%.
+
+\noindent (c) \textit{Test-time resolution reduction:} crops with a native edge above a target (160, 96, or 64~px) were downscaled to the target and rescaled to $224 \times 224$ before inference, to reduce the resolution gap between categories.
+
+\noindent (d) \textit{Box perturbation:} scaling ($\times 0.8$, $\times 1.25$, $\times 1.5$) and shifting (15\% or 30\% of the longer edge, random direction) of the annotated box before cropping, mimicking imprecise user-drawn boxes (one random draw per setting).
+
+\noindent (e) \textit{Confidence:} the out-of-fold maximum class probability (seed 42) was binned and related to accuracy.
+
+\paragraph{Implementation}
+
+The original image analysis experiments were
+implemented using PyTorch \cite{paszke2019pytorch}
+and scikit-learn \cite{pedregosa2011scikit},
+with the historical reference models trained
+on a CPU.
+
+The balanced integration experiments were
+conducted using an NVIDIA Tesla T4 GPU
+in Google Colab.
+
+All six balanced experimental variants use ImageNet-pretrained
+ResNet-18 initialization, AdamW optimization
+\cite{loshchilov2019adamw}, and cosine learning-rate
+annealing \cite{loshchilov2017sgdr}.
+
+Models are trained for a fixed number of
+20 epochs per fold. Final-epoch weights are
+used for held-out evaluation without selecting
+checkpoints based on test-fold performance.
+
+PyTorch and NumPy random seeds are initialized
+using the training seed plus the fold index.
+
+The experimental configurations, fold assignments,
+model predictions, and evaluation artifacts are
+retained to support reproducibility.
+
+Model checkpoints are retained for
+A$_{\mathrm{gpu}}$ and C, enabling comparative
+Grad-CAM analysis and research prototype
+implementation.
+
+The principal training hyperparameters are
+summarized in Table~\ref{tab:training_parameters}.
+\begin{table}[htbp]
+\centering
+\caption{Training Hyperparameters and Configuration}
+\label{tab:training_parameters}
+\begin{tabular}{ll}
+\toprule
+\textbf{Parameter} & \textbf{Value} \\
+\midrule
+Backbone & ResNet-18 \\
+Initialization & ImageNet pretrained \\
+Input resolution & $224 \times 224$ \\
+Optimizer & AdamW \\
+Learning rate & $10^{-4}$ \\
+Weight decay & $10^{-2}$ \\
+Scheduler & Cosine annealing \\
+Epochs per fold & 20 \\
+Training batch size & 16 \\
+Evaluation batch size & 32 \\
+Cross-validation folds & 5 \\
+Training seeds & 42, 43, 44 \\
+Control seeds & 11, 22, 33 \\
+Auxiliary coefficient & $0$ (A$_{\mathrm{gpu}}$), $0.1$ (others) \\
+GPU & NVIDIA Tesla T4 \\
+Checkpoint selection & Final epoch \\
+\bottomrule
+\end{tabular}
+\end{table}
+\section{Results}
+
+
+\subsection{Exploratory Transcriptomic Analysis}
+
+Principal component analysis was performed on 50 tissue samples, comprising 20 peritoneal tissue samples and 30 peritoneal lesion samples from 20 matched participants.
+
+The first principal component (PC1) explained 22.39\% of the total expression variance, while the second principal component (PC2) explained 13.67\%, accounting for a combined variance of 36.06\%.
+
+Fig.~\ref{fig:pca} presents the distribution of tissue samples in the two-dimensional principal component space.
+
+The explained variance percentages alone do not establish separation between the two tissue conditions. Therefore, PCA was used as an exploratory visualization rather than a formal statistical test of group differences.
+
+\begin{figure}[tbp]
+    \centering
+    \includegraphics[width=\columnwidth,height=0.25\textheight,keepaspectratio]
+        {figures/pca.png}
+    \caption{PCA of 50 tissue and lesion samples from 20 matched participants (PC1, 22.39\%; PC2, 13.67\%).}
+    \label{fig:pca}
+\end{figure}
+To explore potential platform-related variability,
+the same PCA coordinates were visualized according
+to microarray platform (Fig.~\ref{fig:pca_platform}).
+
+The selected samples comprised 44 GPL13376 and
+6 GPL10558 samples. No clear separation by platform
+was observed in the first two principal components.
+
+However, the unequal sample counts and tissue
+distributions across platforms limit the
+interpretation of this observation. The absence
+of clear visual separation does not exclude
+residual platform-related effects, supporting
+the inclusion of a same-platform sensitivity
+analysis.
+
+\begin{figure}[tbp]
+    \centering
+    \includegraphics[width=\columnwidth,height=0.25\textheight,keepaspectratio]
+        {figures/pca_platform.png}
+    \caption{The same 50 PCA samples grouped by microarray platform.}
+    \label{fig:pca_platform}
+\end{figure}
+
+\subsection{Differential Gene Expression Results}
+
+The primary participant-matched gene-level analysis identified 1,886 statistically significant differentially expressed genes (DEGs) using a BH-FDR threshold of 0.05.
+
+Among these genes, 916 exhibited higher expression in peritoneal lesions, while 970 exhibited lower expression relative to peritoneal tissue.
+
+The supplementary probe-level analysis identified 2,213 significant probes representing 1,872 unique genes. This analysis uses the same expression data and is not independent validation. The distribution of significant genes is presented in Table~\ref{tab:deg}.
+
+\begin{table}[htbp]
+\caption{Differential Gene Expression Results}
+\label{tab:deg}
+\centering
+\begin{tabular}{lrr}
+\toprule
+\textbf{Category} & \textbf{Primary} & \textbf{Same-platform} \\
+\midrule
+Participants & 20 & 16 \\
+Higher expression & 916 & 515 \\
+Lower expression & 970 & 693 \\
+Total significant & 1,886 & 1,208 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Fig.~\ref{fig:volcano} summarizes gene-level expression changes and statistical significance.
+
+\begin{figure}[tbp]
+    \centering
+    \includegraphics[width=\columnwidth,height=0.27\textheight,keepaspectratio]
+        {figures/volcano.png}
+    \caption{Differential expression in peritoneal lesions versus matched tissue.}
+    \label{fig:volcano}
+\end{figure}
+
+To further investigate gene expression patterns, a heatmap was generated using the 25 most statistically significant upregulated genes and the 25 most statistically significant downregulated genes, selected according to their BH-adjusted p-values.
+
+As shown in Fig.~\ref{fig:deg_heatmap}, gene-wise Z-score standardization was applied to visualize relative expression patterns across 40 participant-condition profiles, comprising 20 peritoneal tissue and 20 peritoneal lesion profiles. Participant ordering was preserved across both conditions to facilitate paired comparisons.
+
+\begin{figure*}[!tp]
+    \centering
+    \includegraphics[width=\textwidth,height=0.43\textheight,keepaspectratio]
+        {figures/gene_level_deg_heatmap.png}
+    \caption{Gene-wise standardized expression heatmap of the top 50 differentially expressed genes across 20 participant-matched peritoneal tissue and lesion pairs.}
+    \label{fig:deg_heatmap}
+\end{figure*}
+
+The heatmap provides an exploratory visualization of selected differentially expressed genes rather than an independent validation of the differential expression results.
+
+\subsection{Same-Platform Sensitivity Results}
+
+The same-platform analysis identified 1,208 significant DEGs (Table~\ref{tab:deg}).
+
+Compared with the primary analysis, the same-platform analysis identified fewer significant genes. This difference may reflect changes in sample size, statistical power, cohort composition, and technical variability.
+
+A total of 1,037 significant DEGs were shared between the two analyses. Additionally, 849 genes were significant exclusively in the primary analysis, while 171 genes were significant exclusively in the same-platform analysis.
+
+Approximately 54.98\% of the significant genes identified in the primary analysis remained significant in the same-platform subset. All 1,037 shared significant genes had concordant logFC signs.
+
+Gene-level effect size concordance was further examined by comparing estimated log fold changes between the two analyses.
+
+As shown in Fig.~\ref{fig:logfc_concordance}, the comparison yielded a Pearson correlation coefficient of 0.970 and a Spearman rank correlation coefficient of 0.922, indicating strong agreement in estimated gene expression changes.
+
+\begin{figure}[tbp]
+    \centering
+    \includegraphics[width=\columnwidth,height=0.27\textheight,keepaspectratio]
+        {figures/logfc_concordance.png}
+    \caption{Gene-level log fold-change concordance between the primary and same-platform analyses. Shared significant DEGs are highlighted, and the dashed diagonal represents the identity line.}
+    \label{fig:logfc_concordance}
+\end{figure}
+
+Despite differences in the number of statistically significant genes, the strong effect size correlations and substantial DEG overlap support the consistency of the primary transcriptomic findings under the same-platform restriction.
+
+However, because the same-platform subset was derived from the original cohort, these results represent a sensitivity analysis rather than independent external validation.
+
+\subsection{Functional Enrichment Results}
+
+Five selected Reactome pathways demonstrated statistically significant enrichment in both the primary and same-platform analyses.
+
+Extracellular matrix organization, mitotic cell cycle, and COPI-dependent Golgi-to-ER retrograde traffic were enriched among genes exhibiting higher expression in peritoneal lesions. In contrast, GPCR signaling and biological oxidations were enriched among genes exhibiting lower expression.
+
+Fig.~\ref{fig:reactome_comparison} illustrates the enrichment significance of these pathways across both analytical settings.
+
+\begin{figure*}[!tp]
+    \centering
+    \includegraphics[width=\textwidth,height=0.36\textheight,keepaspectratio]
+        {figures/reactome_comparison.png}
+    \caption{Reactome enrichment in the primary ($n=20$) and same-platform ($n=16$) analyses. The dashed line marks adjusted $p=0.05$ on the $-\log_{10}$ scale.}
+    \label{fig:reactome_comparison}
+\end{figure*}
+
+These findings establish that the five manually selected terms met the enrichment consistency criterion, but do not establish that they are an optimal or unique pathway panel.
+
+However, functional enrichment results represent statistical associations and should not be interpreted as direct evidence of pathway activation, inhibition, or causal biological mechanisms.
+
+
+\subsection{Biological Pathway Profiles}
+
+The transcriptomic profiling pipeline generated pathway scores for 191 tissue samples. Participant-level aggregation produced 135 participant--lesion profiles, comprising 54 peritoneal, 25 ovarian, and 56 deep endometriosis profiles.
+
+Following class-level aggregation and class-balanced standardization, a $3 \times 5$ biological target matrix was obtained.
+
+Table~\ref{tab:pathway_targets} presents the numerical values of the standardized class-level pathway targets.
+
+\begin{table}[htbp]
+\caption{Standardized Class-Level Pathway Targets}
+\label{tab:pathway_targets}
+\centering
+\resizebox{\columnwidth}{!}{
+\begin{tabular}{lrrrrr}
+\toprule
+\textbf{Class} & \textbf{ECM} & \textbf{MCC} &
+\textbf{COPI} & \textbf{GPCR} & \textbf{BO} \\
+\midrule
+Peritoneal & 0.097 & 0.090 & 0.251 & 0.089 & 0.168 \\
+Ovarian    & -0.331 & 0.075 & -0.190 & -0.478 & -0.023 \\
+Deep       & 0.234 & -0.165 & -0.061 & 0.389 & -0.145 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+The pathway abbreviations denote extracellular matrix organization (ECM), mitotic cell cycle (MCC), COPI-dependent Golgi-to-ER retrograde traffic (COPI), GPCR signaling (GPCR), and biological oxidations (BO).
+
+Fig.~\ref{fig:pathway_heatmap} visualizes the standardized class-level pathway profiles.
+
+The largest differences between lesion categories were observed in GPCR signaling and extracellular matrix organization, particularly between ovarian and deep endometriosis.
+
+Peritoneal lesions exhibited the highest scaled scores for COPI-dependent Golgi-to-ER retrograde traffic, mitotic cell cycle, and biological oxidations among the three lesion categories.
+
+\begin{figure}[tbp]
+    \centering
+    \includegraphics[width=\columnwidth,height=0.25\textheight,keepaspectratio]
+        {figures/class_pathway_heatmap.png}
+    \caption{Class-level scaled biological pathway profiles across three lesion categories and five selected Reactome pathways. Positive and negative values represent relative standardized pathway scores rather than direct measurements of pathway activation or inhibition.}
+    \label{fig:pathway_heatmap}
+\end{figure}
+
+The unstandardized class means ranged across classes by approximately 0.0033--0.0093 rank-score units depending on the pathway. Fig.~\ref{fig:participant_pathways} presents participant-level distributions to contextualize the aggregate targets. The GPL13376-restricted profiling analysis preserved the class ordering for all five pathways; the maximum absolute change was 0.04684 standardized score units using the original scaling parameters. The resulting biological target matrix and randomized control targets were exported for subsequent image-model integration.
+
+\begin{figure*}[!tp]
+    \centering
+    \includegraphics[width=\textwidth,height=0.42\textheight,keepaspectratio]
+        {figures/participant_pathway_distributions_readable.png}
+    \caption{Distributions of standardized pathway
+    scores across lesion categories.
+    Participants may contribute to more than
+    one category.}
+    \label{fig:participant_pathways}
+\end{figure*}
+
+These profiles represent aggregate transcriptomic characteristics of lesion categories. Their differences are descriptive and do not establish statistically significant pathway differences between lesion categories or patient-specific molecular activity.
+
+
+\subsection{Laparoscopic Image Classification Results}
+\label{subsec:image_results}
+
+\paragraph{Main Baseline Performance}
+Across three training seeds (42, 43, and 44) and five case-grouped folds ($N = 560$ lesion crops), the image-only ResNet-18 baseline (A$_{\mathrm{ref}}$) achieved a macro AUROC of $0.917 \pm 0.006$, macro AP of $0.741 \pm 0.015$, balanced accuracy of $0.767 \pm 0.012$ (chance $0.333$), and macro F1 of $0.720 \pm 0.010$ (Table~\ref{tab:baseline_metrics}). While variance across random seeds was narrow ($\pm 0.006$ in macro AUROC), fold-to-fold standard deviation was wider ($\pm 0.02\text{--}0.03$), with the fifth fold consistently yielding the lowest performance across all seeds, possibly reflecting the case composition of that fold.
+
+\begin{table}[htbp]
+\caption{Category-Level and Macro Classification Performance of the Image-Only Baseline (A$_{\mathrm{ref}}$) Across Three Seeds}
+\label{tab:baseline_metrics}
+\centering
+\resizebox{\columnwidth}{!}{
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Category / Metric} & \textbf{AUROC} & \textbf{AP} & \textbf{Random AP Baseline} \\
+\midrule
+Peritoneum ($n = 455$) & $0.921$ & $0.978$ & $0.812$ \\
+Ovary ($n = 54$)       & $0.972$ & $0.881$ & $0.096$ \\
+DIE ($n = 51$)         & $0.858$ & $0.363$ & $0.091$ \\
+\midrule
+Macro Average          & $0.917 \pm 0.006$ & $0.741 \pm 0.015$ & -- \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\paragraph{Error Analysis and Calibration}
+Table~\ref{tab:confusion_matrix} presents the seed-averaged out-of-fold confusion matrix. Peritoneum achieved high precision ($0.95$) and recall ($0.90$), and ovary achieved a precision of $0.77$ and recall of $0.85$. In contrast, DIE was the weakest category with a precision of $0.41$ and recall of $0.59$; the primary failure mode was mutual confusion between DIE and peritoneal lesions ($39$ peritoneal crops predicted as DIE and $16$ DIE crops predicted as peritoneum). Error rates varied inversely with crop size across these two classes: peritoneal errors increased from $2.7\%$ on small crops to $22.4\%$ on large crops, whereas DIE errors decreased from $47\text{--}53\%$ on small and medium crops to $24\%$ on large crops. Moreover, DIE errors were distributed across $16$ of the $26$ DIE cases contributing crops to the main analysis (out of $29$ DIE cases in Table~\ref{tab:glenda_dataset}), while peritoneal errors clustered in a few cases (notably Cases~6 and~10). High-confidence errors also occurred: $25$ of the $77$ misclassified crops (including $10$ of $21$ DIE errors) received a predicted class score above $0.80$. On seed~42, predictions with a maximum score $\ge 0.70$ achieved $0.90$ accuracy at $85\%$ coverage (compared to $0.55$ accuracy below $0.70$), although thresholding did not improve DIE precision and class-weighted probabilities remained uncalibrated.
+
+\begin{table}[htbp]
+\caption{Seed-Averaged Out-of-Fold Confusion Matrix for Baseline (A$_{\mathrm{ref}}$) ($N = 560$)}
+\label{tab:confusion_matrix}
+\centering
+\begin{tabular}{lrrr}
+\toprule
+\textbf{True $\backslash$ Predicted} & \textbf{Peritoneum} & \textbf{Ovary} & \textbf{DIE} \\
+\midrule
+Peritoneum & $407$ & $9$  & $39$ \\
+Ovary      & $4$   & $46$ & $4$  \\
+DIE        & $16$  & $5$  & $30$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Confound and Supplementary Whole-Frame Controls}
+Because median bounding-box side lengths differed across categories (approximately $60$~px for peritoneum, $175$~px for ovary, and $150$~px for DIE), a box-size-only multinomial logistic regression reached a macro AUROC of $0.823$ and balanced accuracy of $0.483$. Within size-matched overlap ranges, ResNet-18 clearly exceeded the box-size reference for ovary vs.\ peritoneum ($0.981$ [$0.946\text{--}0.997$] vs.\ $0.735$) and ovary vs.\ DIE ($0.958$ [$0.906\text{--}0.990$] vs.\ $0.581$), indicating content-based discrimination beyond lesion size; for DIE vs.\ peritoneum, the interval ($0.792$ [$0.694\text{--}0.874$]) included the box-size value ($0.683$), so a contribution beyond size could not be established. Out-of-frame black padding occurred in $44\%$ of ovarian, $31\%$ of DIE, and $15\%$ of peritoneal crops, yet macro AUROC on unpadded crops was nearly unchanged ($0.916$ vs.\ $0.918$ overall). Downscaling test crops to $64$~px reduced macro AUROC slightly to $0.906$ without shifting ovarian or DIE predictions toward peritoneum, arguing against a simple resolution shortcut in the tested direction (single models; the reverse manipulation was not tested). Under bounding-box perturbations, macro AUROC dropped by at most $0.02$ (lowest $0.895$ at $\times 1.5$ scale vs.\ $0.916$ reference), while balanced accuracy fell by up to $0.07$ ($0.706$ vs.\ $0.780$ for a reduced, shifted box); shifts up to $30\%$ had modest impact. Finally, supplementary whole-frame models achieved an AUROC of $0.918 \pm 0.053$, AP of $0.631 \pm 0.175$, and sensitivity of $0.729 \pm 0.137$ at $95\%$ specificity for binary pathology detection, and a macro AUROC of approximately $0.81$ (uterus AUROC $\approx 0.78$) for multi-label lesion typing; these are not directly comparable to the crop model because bounding-box localization is not provided at inference.
+
+
+\subsection{Explainability Results}
+
+For A$_{\mathrm{ref}}$, quantitative Grad-CAM localization and lesion-masking evaluations were conducted on all $560$ lesion crops using out-of-fold models from seed~42 (Table~\ref{tab:xai_results}). When comparing Grad-CAM map mass inside the lesion polygon against two references, the mass fraction exceeded the uniform polygon area baseline across all three classes ($+0.05$ [$+0.03, +0.07$] for peritoneum, $+0.15$ [$+0.11, +0.18$] for ovary, and $+0.21$ [$+0.17, +0.24$] for DIE), yet it did not localize better than the center-prior Gaussian baseline because crops were centered on the lesion bounding box. The map maximum fell inside the lesion polygon for $57\%$, $72\%$, and $80\%$ of peritoneal, ovarian, and DIE crops, respectively, so Grad-CAM heatmaps are interpreted as correlational indicators of model attention rather than standalone lesion proof.
+
+\begin{table*}[!tp]
+\caption{Quantitative Grad-CAM Localization and Lesion-Masking Results on Seed~42 ($N = 560$)}
+\label{tab:xai_results}
+\centering
+\resizebox{0.94\textwidth}{!}{
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Category ($n$)} & \textbf{Mass Diff. vs. Uniform [95\% CI]} & \textbf{Mask Drop (Lesion / Random)} & \textbf{$\Delta$ (Lesion $-$ Random) [95\% CI]} & \textbf{All-Lesion Mask $\Delta$} \\
+\midrule
+Peritoneum ($455$) & $+0.05$ [$+0.03, +0.07$] & $0.002 / 0.044$ & $-0.041$ [$-0.070, -0.013$] & $-0.040$ \\
+Ovary ($54$)       & $+0.15$ [$+0.11, +0.18$] & $0.318 / 0.080$ & $+0.238$ [$+0.125, +0.337$] & $+0.252$ \\
+DIE ($51$)         & $+0.21$ [$+0.17, +0.24$] & $0.385 / 0.060$ & $+0.324$ [$+0.233, +0.408$] & $+0.321$ \\
+\bottomrule
+\end{tabular}
+}
+\end{table*}
+
+Lesion-masking results showed strong dependence on lesion content for ovary ($\Delta = +0.238$, $95\%$ CI $[+0.125, +0.337]$) and DIE ($\Delta = +0.324$, $95\%$ CI $[+0.233, +0.408]$), with similar gains when masking all lesions in a frame ($+0.252$ and $+0.321$). By contrast, peritoneum showed no positive dependence under lesion masking ($\Delta = -0.041$, $95\%$ CI $[-0.070, -0.013]$; $-0.046$ across $383$ peritoneal crops without neighboring lesions), which may reflect reliance on surrounding tissue context or default non-ovary/non-DIE scoring rather than absence of visual evidence, without claiming clinical validation. Representative qualitative Grad-CAM and error examples are illustrated in Fig.~\ref{fig:gradcam_examples} and Fig.~\ref{fig:error_examples}.
+
+\begin{figure*}[!tp]
+\centering
+\includegraphics[width=\textwidth,height=0.43\textheight,keepaspectratio]
+        {figures/gradcam_ornekler.png}
+\caption{Four random correct crops per category and four random errors. White contours mark lesion polygons.}
+\label{fig:gradcam_examples}
+\end{figure*}
+
+\begin{figure*}[!tp]
+\centering
+\includegraphics[width=\textwidth,height=0.4\textheight,keepaspectratio]
+        {figures/hata_ornekleri.png}
+\caption{DIE-to-peritoneum errors (lowest true-class probability), peritoneum-to-DIE errors (highest DIE probability), and random correct DIE examples.}
+\label{fig:error_examples}
+\end{figure*} 
+
+\subsection{Pathway-Guided Model Results}
+The pathway-guided integration experiments were
+evaluated using the frozen balanced experimental
+protocol described in the preceding section.
+
+Table~\ref{tab:balanced_model_results} presents
+the crop-level out-of-fold performance of the
+six experimental variants. Results are reported
+as the mean and sample standard deviation across
+three training seeds.
+
+For the randomized control families, results
+are first averaged across the three control seeds
+within each training seed.
+
+The proposed model C achieved a mean macro AUROC
+of 0.9169, compared with 0.9139 for the matched
+image-only baseline A$_{\mathrm{gpu}}$.
+
+Mean macro F1 increased from 0.6952 to 0.7341,
+while balanced accuracy increased from 0.7433
+to 0.7855.
+
+The most notable class-specific improvement was
+observed for DIE, where mean average precision
+increased from 0.3580 to 0.3826.
+
+Among the six experimental variants, model C
+achieved the highest mean DIE AP, macro F1,
+and balanced accuracy.
+
+However, the second class-permutation control
+(D2) achieved the highest mean macro AUROC
+(0.9191) and macro AP (0.7467).
+
+Several auxiliary control configurations also
+improved classification metrics relative to
+the matched image-only baseline.
+
+These findings indicate that auxiliary supervision
+may contribute to improved image classification,
+but the observed gains cannot be attributed
+exclusively to the correct biological pathway
+assignments.
+
+Fig.~\ref{fig:model_performance} illustrates
+the overall performance comparison across
+the six experimental variants.
+
+\begin{table*}[!tp]
+\centering
+\caption{Performance comparison across the six
+experimental variants (mean $\pm$ SD across
+training seeds). Bold values indicate the highest
+mean in each metric.}
+\label{tab:balanced_model_results}
+\resizebox{\textwidth}{!}{
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Model} &
+\textbf{Macro AUROC} &
+\textbf{Macro AP} &
+\textbf{Balanced Acc.} &
+\textbf{Macro F1} &
+\textbf{DIE AUROC} &
+\textbf{DIE AP} \\
+\midrule
+
+A$_{\mathrm{gpu}}$ &
+$0.9139 \pm 0.0095$ &
+$0.7402 \pm 0.0167$ &
+$0.7433 \pm 0.0048$ &
+$0.6952 \pm 0.0107$ &
+$0.8488 \pm 0.0116$ &
+$0.3580 \pm 0.0242$ \\
+
+C (Proposed) &
+$0.9169 \pm 0.0174$ &
+$0.7453 \pm 0.0319$ &
+$\mathbf{0.7855} \pm 0.0361$ &
+$\mathbf{0.7341} \pm 0.0305$ &
+$\mathbf{0.8617} \pm 0.0259$ &
+$\mathbf{0.3826} \pm 0.0568$ \\
+
+D1 &
+$0.9138 \pm 0.0106$ &
+$0.7389 \pm 0.0160$ &
+$0.7700 \pm 0.0128$ &
+$0.7173 \pm 0.0103$ &
+$0.8508 \pm 0.0139$ &
+$0.3669 \pm 0.0320$ \\
+
+D2 &
+$\mathbf{0.9191} \pm 0.0028$ &
+$\mathbf{0.7467} \pm 0.0137$ &
+$0.7796 \pm 0.0373$ &
+$0.7251 \pm 0.0332$ &
+$0.8612 \pm 0.0012$ &
+$0.3771 \pm 0.0232$ \\
+
+Random Class &
+$0.9152 \pm 0.0115$ &
+$0.7366 \pm 0.0199$ &
+$0.7661 \pm 0.0187$ &
+$0.7132 \pm 0.0103$ &
+$0.8555 \pm 0.0139$ &
+$0.3575 \pm 0.0346$ \\
+
+Random Membership &
+$0.9165 \pm 0.0084$ &
+$0.7417 \pm 0.0156$ &
+$0.7629 \pm 0.0280$ &
+$0.7127 \pm 0.0193$ &
+$0.8590 \pm 0.0095$ &
+$0.3651 \pm 0.0248$ \\
+
+\bottomrule
+\end{tabular}
+}
+\end{table*}
+
+\begin{figure}[!tbp]
+    \centering
+    \includegraphics[width=\columnwidth,height=0.46\textheight,keepaspectratio]
+        {figures/model_performance_vertical.png}
+    \caption{Out-of-fold performance comparison of
+    the six experimental variants (mean $\pm$ SD).}
+    \label{fig:model_performance}
+\end{figure}
+
+
+\subsubsection{ROC and Precision--Recall Analysis}
+Figs.~\ref{fig:roc_seed_mean} and~\ref{fig:precision_recall_seed_mean}
+present the class-specific ROC and precision--recall
+curves across the six experimental variants, respectively.
+
+Precision--recall analysis is particularly
+relevant given the substantial class imbalance
+in the imaging dataset.
+
+Compared with the matched image-only baseline,
+the proposed model increased mean DIE AUROC
+from 0.8488 to 0.8617 and mean DIE AP from
+0.3580 to 0.3826.
+
+However, the competitive performance of the
+auxiliary control configurations indicates
+that these improvements cannot be attributed
+exclusively to correct biological supervision.
+
+\begin{figure*}[!tp]
+    \centering
+
+    \includegraphics[width=0.94\textwidth,height=0.22\textheight,keepaspectratio]
+        {figures/roc_seed_mean.pdf}
+    \caption{Class-specific ROC curves averaged across seeds.}
+    \label{fig:roc_seed_mean}
+
+    \includegraphics[width=0.94\textwidth,height=0.22\textheight,keepaspectratio]
+        {figures/precision_recall_seed_mean.pdf}
+    \caption{Class-specific precision--recall curves averaged across seeds.}
+    \label{fig:precision_recall_seed_mean}
+
+\end{figure*}
+
+
+
+
+
+\subsubsection{Statistical Comparison}
+\label{subsec:statistical_comparison}
+
+Paired case-cluster bootstrap analysis was
+performed using 1,000 resamples to evaluate
+performance differences between the proposed
+model C and the remaining experimental variants.
+
+The estimated differences and unadjusted
+95\% confidence intervals are presented in
+Table~\ref{tab:bootstrap_comparison} and
+Fig.~\ref{fig:bootstrap_forest}.
+
+Compared with the matched image-only baseline
+A$_{\mathrm{gpu}}$, model C achieved a macro
+AUROC improvement of 0.0030
+(95\% CI: $[-0.0045, 0.0096]$) and a DIE AP
+improvement of 0.0247
+(95\% CI: $[-0.0050, 0.0510]$).
+
+Although both point estimates favor the proposed
+model, their confidence intervals include zero.
+Therefore, the observed improvements do not
+establish a statistically conclusive advantage
+over the matched baseline.
+
+The comparison between model C and the Random
+Class control yielded a DIE AP difference of
+0.0251 (95\% CI: $[0.0016, 0.0511]$).
+This was the only interval among the ten
+metric-by-comparator comparisons that excluded
+zero.
+
+However, because no multiple-comparison
+adjustment was applied, this finding should
+be interpreted as exploratory evidence.
+
+The bootstrap results indicate that the
+potential contribution of correctly assigned
+biological pathway targets remains unresolved.
+
+\begin{table}[!tbp]
+\centering
+\caption{Paired bootstrap differences
+(C minus comparator) with unadjusted
+95\% confidence intervals.}
+\label{tab:bootstrap_comparison}
+\resizebox{\columnwidth}{!}{
+\begin{tabular}{lrr}
+\toprule
+\textbf{Comparator} &
+\textbf{Macro AUROC} &
+\textbf{DIE AP} \\
+\midrule
+
+A$_{\mathrm{gpu}}$ &
+$+0.0030$ & $+0.0247$ \\
+95\% CI &
+$[-0.0045,0.0096]$ &
+$[-0.0050,0.0510]$ \\
+
+\midrule
+
+D1 &
+$+0.0031$ & $+0.0157$ \\
+95\% CI &
+$[-0.0039,0.0081]$ &
+$[-0.0100,0.0451]$ \\
+
+\midrule
+
+D2 &
+$-0.0022$ & $+0.0056$ \\
+95\% CI &
+$[-0.0086,0.0033]$ &
+$[-0.0246,0.0355]$ \\
+
+\midrule
+
+Random Class &
+$+0.0017$ & $+0.0251$ \\
+95\% CI &
+$[-0.0039,0.0072]$ &
+$[0.0016,0.0511]$ \\
+
+\midrule
+
+Random Membership &
+$+0.0004$ & $+0.0175$ \\
+95\% CI &
+$[-0.0040,0.0048]$ &
+$[-0.0099,0.0457]$ \\
+
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\begin{figure*}[!tp]
+    \centering
+    \includegraphics[width=0.93\textwidth,height=0.42\textheight,keepaspectratio]
+        {figures/bootstrap_forest.pdf}
+    \caption{Paired bootstrap differences for
+    macro AUROC and DIE AP (C minus comparator),
+    with unadjusted 95\% confidence intervals
+    from 1,000 case-cluster resamples.}
+    \label{fig:bootstrap_forest}
+\end{figure*}
+
+\subsubsection{DIE Error Analysis}
+\label{subsec:die_error_analysis}
+
+Given the limited representation of DIE lesions
+in the imaging dataset, additional error analysis
+was conducted to compare the proposed model C
+with the matched image-only baseline
+A$_{\mathrm{gpu}}$.
+
+Table~\ref{tab:die_error_analysis} summarizes
+DIE-specific performance at both crop and
+case-group levels.
+
+At the crop level, model C increased mean
+precision from 0.3240 to 0.3846, recall from
+0.5359 to 0.6471, and F1-score from 0.4036
+to 0.4809.
+
+The increase in recall indicates that the
+proposed model correctly identified a larger
+proportion of DIE lesion crops.
+
+At the case-group level, predictions were
+aggregated using the maximum DIE probability
+for average precision and the presence of
+at least one predicted DIE crop for binary
+classification.
+
+Among the 98 case groups, 26 contained at
+least one DIE crop. Model C achieved modest
+improvements in case-group precision, recall,
+F1-score, and average precision.
+
+Across the three training seeds, 19 true DIE
+crop-by-seed observations were correctly
+classified by model C but incorrectly
+classified by the baseline. Conversely,
+two observations were correctly classified
+only by the baseline.
+
+These observations represent crop-by-seed
+comparisons rather than independent patients.
+
+Fig.~\ref{fig:die_performance} illustrates
+the DIE-specific performance comparison.
+
+Although these results suggest improved DIE
+recognition, they do not establish biological
+specificity or clinical diagnostic validity.
+
+\begin{figure*}[!tbp]
+\centering
+\begin{minipage}[b]{0.40\textwidth}
+    \centering
+    \captionof{table}{DIE performance at crop and case-group levels.}
+    \label{tab:die_error_analysis}
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \renewcommand{\arraystretch}{1.12}
+    \resizebox{\linewidth}{!}{%
+\begin{tabular}{llcc}
+        \toprule
+        \textbf{Level} &
+        \textbf{Metric} &
+        \textbf{A$_{\mathrm{gpu}}$} &
+        \textbf{C} \\
+        \midrule
+
+        Crop & Precision & 0.3240 & \textbf{0.3846} \\
+        Crop & Recall    & 0.5359 & \textbf{0.6471} \\
+        Crop & F1-score  & 0.4036 & \textbf{0.4809} \\
+        Crop & AP        & 0.3580 & \textbf{0.3826} \\
+
+        \midrule
+
+        Case & Precision & 0.4386 & \textbf{0.4624} \\
+        Case & Recall    & 0.8205 & \textbf{0.8333} \\
+        Case & F1-score  & 0.5714 & \textbf{0.5939} \\
+        Case & AP        & 0.4946 & \textbf{0.4987} \\
+
+        \bottomrule
+    \end{tabular}
+    }
+\end{minipage}\hfill
+\begin{minipage}[b]{0.57\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=0.26\textheight,keepaspectratio]
+        {figures/die_performance.pdf}
+    \caption{DIE-specific performance comparison.}
+    \label{fig:die_performance}
+\end{minipage}
+\end{figure*}
+
+\section{Discussion}
+
+The participant-matched transcriptomic analysis identified substantial gene expression differences between peritoneal lesions and peritoneal tissue. The high Pearson and Spearman correlations observed under the same-platform restriction suggest consistency in estimated expression changes, despite only 54.98\% of the primary DEGs retaining statistical significance.
+
+The reduction in significant genes may be associated with the smaller participant cohort and differences in statistical power and technical variability. Nevertheless, the same-platform analysis represents an internal sensitivity assessment rather than independent external validation.
+
+Among the selected pathways, extracellular matrix organization is particularly relevant to the established pathophysiology of endometriosis. Previous research has described fibrosis, extracellular matrix remodeling, and myofibroblast-associated processes as important characteristics of endometriotic lesions across different anatomical subtypes \cite{vissers2024}.
+
+The enrichment of extracellular matrix organization among genes exhibiting higher expression in peritoneal lesions is consistent with this biological context. However, the present transcriptomic findings do not directly establish the extent of fibrosis or demonstrate causal mechanisms.
+
+The enrichment of pathways associated with mitotic cell cycle, intracellular protein transport, GPCR signaling, and biological oxidations suggests that the observed transcriptomic differences extend beyond extracellular matrix remodeling. These findings provide additional hypotheses concerning cellular proliferation, intracellular trafficking, signaling, and metabolic processes, although their functional relevance requires further experimental investigation.
+
+The class-level pathway profiles revealed descriptive differences across peritoneal, ovarian, and deep endometriosis. GPCR signaling and extracellular matrix organization exhibited the largest differences between lesion categories. These patterns provide a compact representation of transcriptomic heterogeneity but should not be interpreted as statistically validated molecular signatures of individual lesion types.
+
+From a computational perspective, the five-pathway representation provides a biologically informed alternative to incorporating thousands of individual gene expression measurements into the image model. Its low-dimensional structure enables auxiliary supervision without requiring patient-matched multimodal data.
+
+However, each biological target is a deterministic function of the lesion class label: every image of the same class receives the same target. These targets therefore contain no additional image-specific molecular observations. Any gain could arise from the geometry of the class targets or regularization rather than biological specificity. They do not represent molecular measurements of individual laparoscopic images. Consequently, any improvement in classification performance would not, by itself, establish the biological or mechanistic validity of the learned image representations.
+
+Comparisons with baseline models, randomized class targets, and randomized gene membership controls are therefore necessary to investigate whether potential performance improvements can be attributed to biological information rather than generic auxiliary supervision.
+
+% ESRA: Sinif bazinda basari/hata oruntulerini ve
+% Grad-CAM bulgularini literaturle tartis.
+Across lesion categories, the historical ResNet-18 baseline A$_{\mathrm{ref}}$ achieved strong discrimination for ovarian lesions (AUROC $0.972$) and high precision ($0.95$) with solid recall ($0.90$) on peritoneal lesions, whereas DIE remained the most challenging class (AUROC $0.858$, AP $0.363$, precision $0.41$, recall $0.59$). Mutual confusion between DIE and peritoneal lesions ($39$ peritoneal crops predicted as DIE and $16$ DIE crops predicted as peritoneum) and crop-size-dependent error shifts align with the heterogeneity of endometriosis and the GLENDA dataset documentation, which notes that DIE spans diverse deep anatomical sites (such as the rectum, rectovaginal space, or uterine ligaments) without a single uniform visual appearance, while peritoneal lesions are described as appearing in a mixture of red, yellow, and white colors \cite{leibetseder2020glenda}. Furthermore, high-confidence misclassifications and uncalibrated probabilities after class-weighted training indicate that score magnitude alone should not be treated as diagnostic certainty.
+
+In the explainability analysis, Grad-CAM heatmaps concentrated more mass inside annotated polygons than a uniform distribution across all three classes, yet did not surpass a center-centered Gaussian prior because bounding-box crops naturally place lesions near the center. Masking lesions caused substantial probability drops for ovary ($\Delta = +0.238$) and DIE ($\Delta = +0.324$), consistent with reliance on localized lesion content, whereas peritoneal crops showed near-zero or slightly negative $\Delta$ under masking ($\Delta = -0.041$), pointing toward reliance on broader tissue context or residual class priors. Consistent with the correlational nature of Grad-CAM attributions \cite{selvaraju2017}, these spatial maps provide insight into model focus rather than causal or clinical validation.
+% ASLI: Baseline, biyolojik hedef ve random kontrol
+% sonuclarini karsilastir; negatif sonuclari da raporla.
+% Nedensellik veya hasta duzeyinde molekuler
+% dogrulama iddiasinda bulunma.
+
+% Yönergeyi tamamlayinca yorum satirlarini sil.
+
+
+\section{Limitations and Future Work}
+\label{sec:limitations}
+
+Several limitations should be considered when interpreting the findings of this study. The PP comparator is peritoneal tissue from participants with endometriosis rather than healthy controls; disease-associated field effects cannot be excluded. Bulk tissue expression differences may also reflect cell composition rather than within-cell transcriptional changes. Averaging probes may obscure transcript-specific differences. The original participant-mapping generation code
+and the exact Reactome reference release were not
+available for verification.
+
+First, the transcriptomic and laparoscopic image datasets originate from independent sources. Consequently, patient-specific molecular measurements are not available for individual laparoscopic images. The pathway targets represent class-level transcriptomic characteristics rather than direct molecular measurements of individual lesions.
+
+Second, the primary differential expression analysis focuses on peritoneal lesions. The five selected pathways were therefore derived from a peritoneal lesion--tissue comparison. Their relevance to ovarian and deep endometriosis requires additional subtype-specific investigation.
+
+Third, the original transcriptomic dataset includes platform-related technical heterogeneity. Although a same-platform sensitivity analysis was performed, residual technical and biological variability may remain. Furthermore, the same-platform subset was derived from the original cohort and does not constitute independent external validation.
+
+Fourth, the relatively small number of matched participants limits the statistical power and generalizability of the differential expression findings. The absence of an additional fold-change threshold also means that statistical significance does not necessarily indicate a large biological effect.
+
+Fifth, the rank-based pathway scores represent relative expression patterns of pathway-associated genes rather than direct measurements of pathway activation or inhibition. Similarly, functional enrichment results do not establish causal biological mechanisms.
+
+Sixth, some participants contribute to multiple lesion categories, and no inferential comparison accounting for this dependence was performed. The class-level differences remain descriptive. Participant-level and class-level aggregation reduces the influence of unequal sample contributions but may obscure individual molecular heterogeneity. The five-dimensional class-level representation provides a compact biological summary but does not capture the full complexity of endometriosis-associated molecular processes.
+
+Finally, because the auxiliary targets are derived from lesion categories, improved image classification performance alone would not establish that the model has learned biologically meaningful molecular representations. Comparisons with randomized control targets are necessary to assess the potential contribution of biological supervision.
+
+% ESRA: Goruntu veri setinin boyutu, sinif dengesizligi,
+% veri bolme stratejisi, model genellenebilirligi ve
+% Grad-CAM sinirlamalarini gercek deneylere gore ekle.
+In the laparoscopic image component, the main crop analysis is restricted to $560$ lesion crops from surgical cases across five case-grouped folds, with strong class imbalance favoring peritoneum ($n = 455$) over ovary ($n = 54$) and DIE ($n = 51$). Fold-to-fold macro AUROC variability ($\pm 0.02\text{--}0.03$) is notably wider than across-seed variation ($\pm 0.006$), and in some folds ovarian or DIE evaluation crops originate from a small number of cases, making generalizability sensitive to case composition. In addition, hyperparameters ($10^{-4}$ learning rate and $20$ epochs) were selected from preliminary whole-frame experiments without a separate inner validation split on the crop task, introducing potential optimistic selection bias. Finally, Grad-CAM maps are coarse ($7 \times 7$ upsampled to $224 \times 224$) and crop-centered, so spatial localization does not exceed a center-prior baseline and masking shows negative $\Delta$ ($-0.041$) for peritoneum; thus, attribution results remain correlational rather than establishing causal or clinical validity.
+
+% ASLI: Auxiliary supervision, random kontrol deneyleri,
+% model genellenebilirligi ve entegrasyon sinirlamalarini
+% gercek deney sonuclarina gore ekle.
+
+% Yönergeyi tamamlayinca yorum satirlarini sil.
+
+Future work should include independent transcriptomic validation, larger participant cohorts, additional subtype-specific differential expression analyses, and patient-matched molecular and imaging datasets.
+
+Further investigations may also evaluate participant-aware uncertainty estimates, scale- and geometry-matched randomized membership controls, alternative pathway selection and scoring strategies, external image-model validation, and the relationship between biological supervision and model interpretability.
+
+Ultimately, patient-matched multimodal datasets and independent biological validation would be necessary to investigate whether learned image representations reflect patient-specific molecular characteristics.
+
+
+% ==================================================
+% VII. CONCLUSION
+% ==================================================
+
+\section{Conclusion}
+
+This study proposes EndoXAI, a transcriptomics-guided explainable deep learning framework for endometriosis analysis that combines transcriptomic profiling, laparoscopic image classification, and biologically informed auxiliary supervision.
+
+The transcriptomic component established a systematic pipeline for participant-matched differential gene expression analysis, functional enrichment, and biological pathway profiling.
+
+The primary analysis identified 1,886 significant differentially expressed genes, while the same-platform sensitivity analysis identified 1,208 significant genes. The two analyses shared 1,037 significant genes and demonstrated strong agreement in estimated expression changes, with Pearson and Spearman correlation coefficients of 0.970 and 0.922, respectively.
+
+Five representative Reactome pathways demonstrating consistent enrichment across both analyses were manually selected to construct a compact biological representation. Rank-based pathway scoring, participant-level aggregation, and class-balanced standardization produced a $3 \times 5$ biological target matrix representing peritoneal, ovarian, and deep endometriosis.
+
+Randomized class targets and randomized gene membership controls were additionally constructed to support the evaluation of biological supervision against alternative auxiliary learning objectives.
+
+The main contribution of the transcriptomic component is the transformation of high-dimensional gene expression data into structured, biologically informed supervision targets for laparoscopic image classification.
+
+% ESRA: Nihai goruntu siniflandirma ve Grad-CAM
+% bulgularini kisa ve sayisal olarak ozetle.
+For laparoscopic lesion classification across $560$ crops in five case-grouped folds, the historical ResNet-18 baseline A$_{\mathrm{ref}}$ achieved a macro AUROC of $0.917 \pm 0.006$, macro AP of $0.741 \pm 0.015$, balanced accuracy of $0.767 \pm 0.012$, and macro F1 of $0.720 \pm 0.010$, while performing best on ovary (AUROC $0.972$) and peritoneum (AUROC $0.921$) and remaining more challenging on DIE (AUROC $0.858$, AP $0.363$). Grad-CAM and lesion-masking evaluations on seed~42 indicated lesion-content dependence for ovary ($\Delta = +0.238$) and DIE ($\Delta = +0.324$), whereas peritoneum showed no positive masking drop ($\Delta = -0.041$) and spatial localization did not exceed a crop-centered Gaussian baseline.
+
+% ASLI: Baseline, biyolojik hedef ve random kontrol
+% deneylerinin nihai sonuclarini ve katkisini ozetle.
+% Negatif sonuclari gizleme.
+
+The proposed framework provides a methodological basis for investigating the integration of transcriptomic information into explainable image classification. However, further independent validation and patient-matched multimodal datasets are required to establish the biological and clinical relevance of the learned representations.
+
+% Yönergeyi tamamlayinca yorum satirlarini sil.
+
+
+% ==================================================
+% REFERENCES
+% ==================================================
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

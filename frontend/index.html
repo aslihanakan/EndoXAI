@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="EndoXAI is a biomedical research prototype for explainable laparoscopic endometriosis research.">
+  <title>EndoXAI | Biomedical research</title>
+  <link rel="icon" type="image/svg+xml" href="/ui/assets/endoxai-mark.svg">
+  <link rel="stylesheet" href="/ui/assets/style.css">
+  <script type="module" src="/ui/assets/app.mjs"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="site-toolbar bound">
+      <a class="brand" href="#overview" aria-label="EndoXAI overview">
+        <img src="/ui/assets/endoxai-mark.svg" alt="" width="44" height="44">
+        <span><strong>EndoXAI</strong><small>Biomedical research</small></span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="#overview" data-route="overview"><svg class="icon" aria-hidden="true"><use href="/ui/assets/biomedical-icons.svg#overview"/></svg>Overview</a>
+        <a href="#lesion-analysis" data-route="lesion-analysis"><svg class="icon" aria-hidden="true"><use href="/ui/assets/biomedical-icons.svg#scan"/></svg>Lesion Analysis</a>
+        <a href="#research-results" data-route="research-results"><svg class="icon" aria-hidden="true"><use href="/ui/assets/biomedical-icons.svg#chart"/></svg>Research Results</a>
+        <a href="#methodology" data-route="methodology"><svg class="icon" aria-hidden="true"><use href="/ui/assets/biomedical-icons.svg#microscope"/></svg>Methodology</a>
+      </nav>
+      <button id="api-status" class="connection" data-state="pending" type="button" title="Check API connection"><i aria-hidden="true"></i><span>Checking API</span></button>
+    </div>
+  </header>
+  <div class="research-strip">
+    <div class="bound strip-content"><svg class="icon" aria-hidden="true"><use href="/ui/assets/biomedical-icons.svg#shield"/></svg><span>For research purposes only. Not for clinical diagnosis.</span></div>
+  </div>
+  <main class="bound" id="main" tabindex="-1">
+    <section id="overview" class="page" aria-label="Research overview">
+      <div class="hero">
+        <div class="hero-content">
+          <p class="section-label"><svg class="icon" aria-hidden="true"><use href="/ui/assets/biomedical-icons.svg#dna"/></svg>Women’s health research</p>
+          <h1 id="overview-heading">Understanding Endometriosis <span>Through AI &amp; Genomics</span></h1>
+          <p class="hero-subtitle">Explainable laparoscopic lesion classification guided by transcriptomic pathway knowledge.</p>
+          <div class="actions"><a class="button primary" href="#lesion-analysis">Analyze a lesion</a><a class="button secondary" href="#research-results">View research results</a></div>
+        </div>
+        <figure class="hero-visual">
+          <img src="/ui/assets/biomedical-hero.svg" alt="Educational drawing of the uterus, fallopian tubes and ovaries with a DNA helix" width="590" height="410">
+          <figcaption>Schematic anatomy and DNA. No patient image or lesion localization.</figcaption>
+        </figure>
+      </div>
+
+      <div class="stat-grid" id="overview-stats" aria-live="polite"></div>
+      <p id="overview-error" class="notice error" hidden></p>
+
+      <section class="content-section" aria-labelledby="condition-heading">
+        <div class="section-heading"><p class="section-label">Disease context</p><h2 id="condition-heading">What is endometriosis?</h2><p>Endometriosis is a condition in which tissue resembling the uterine lining grows outside the uterus. EndoXAI studies three lesion classes in annotated laparoscopic crops.</p></div>
+        <div class="phenotype-grid">
+          <article class="card phenotype"><span class="icon-tile" aria-hidden="true"><svg class="icon"><use href="/ui/assets/biomedical-icons.svg#layers"/></svg></span><h3>Peritoneal</h3><p>Superficial disease involving the peritoneal surface, the lining of the pelvic cavity.</p><span class="class-tag">Image label <code>peritoneum</code></span></article>
+          <article class="card phenotype"><span class="icon-tile rose" aria-hidden="true"><svg class="icon"><use href="/ui/assets/biomedical-icons.svg#ovary"/></svg></span><h3>Ovarian</h3><p>Disease affecting an ovary, which can include a cyst known as an endometrioma.</p><span class="class-tag">Image label <code>ovar</code></span></article>
+          <article class="card phenotype"><span class="icon-tile teal" aria-hidden="true"><svg class="icon"><use href="/ui/assets/biomedical-icons.svg#deep"/></svg></span><h3>Deep Infiltrating Endometriosis</h3><p>Disease extending into tissue beneath the surface. The study uses DIE as the deep lesion class.</p><span class="class-tag">Image label <code>tie</code></span></article>
+        </div>
+        <p class="source-line">Sources <a href="https://www.who.int/en/news-room/fact-sheets/detail/endometriosis" target="_blank" rel="noopener">WHO endometriosis fact sheet</a><span aria-hidden="true">·</span><a href="https://academic.oup.com/hropen/article/2022/2/hoac009/6537540" target="_blank" rel="noopener">ESHRE guideline</a></p>
+      </section>
+
+      <section class="content-section study-panel" aria-labelledby="study-heading">
+        <div class="section-heading"><p class="section-label">Study design</p><h2 id="study-heading">Two cohorts, linked by lesion class</h2><p>GLENDA and GSE141549 contain different patients. Their connection in EndoXAI is a class-level research assumption.</p></div>
+        <div class="cohort-bridge">
+          <div class="flow-card"><span class="icon-tile teal" aria-hidden="true"><svg class="icon"><use href="/ui/assets/biomedical-icons.svg#scan"/></svg></span><div><h3>GLENDA v1.5</h3><p>Laparoscopic crops and lesion labels</p></div></div>
+          <div class="class-bridge"><svg class="icon" aria-hidden="true"><use href="/ui/assets/biomedical-icons.svg#branch"/></svg><strong>Class mapping</strong><small>Peritoneal · Ovarian · Deep</small></div>
+          <div class="flow-card"><span class="icon-tile" aria-hidden="true"><svg class="icon"><use href="/ui/assets/biomedical-icons.svg#dna"/></svg></span><div><h3>GSE141549</h3><p>Class-level transcriptomic profiles</p></div></div>
+        </div>
+        <div class="contribution-grid"><div><h3>Pathway-guided training</h3><p>Test whether transcriptomic targets change image classification.</p></div><div><h3>Image-only inference</h3><p>The classifier takes a laparoscopic crop at prediction time.</p></div><div><h3>Biological specificity</h3><p>Compare true targets with permutation and randomized controls.</p></div></div>
+        <p class="study-caveat">The balanced experiment did not establish a biological-specific advantage for C. <a href="#methodology">Explore the methodology</a></p>
+      </section>
+    </section>
+
+    <section id="lesion-analysis" class="page" aria-labelledby="analysis-heading" hidden>
+      <div class="page-heading"><div class="icon-tile teal" aria-hidden="true"><svg class="icon"><use href="/ui/assets/biomedical-icons.svg#scan"/></svg></div><div><h1 id="analysis-heading">Lesion analysis</h1><p>Compare lesion-crop scores and matched Grad-CAM explanations.</p></div></div>
+      <div id="analysis-workspace"></div>
+    </section>
+
+    <section id="research-results" class="page" aria-labelledby="results-heading" hidden>
+      <div class="page-heading"><div class="icon-tile" aria-hidden="true"><svg class="icon"><use href="/ui/assets/biomedical-icons.svg#chart"/></svg></div><h1 id="results-heading">Research results</h1></div>
+      <div id="research-workspace"></div>
+    </section>
+
+    <section id="methodology" class="page" aria-labelledby="methodology-heading" hidden>
+      <div class="page-heading"><div class="icon-tile" aria-hidden="true"><svg class="icon"><use href="/ui/assets/biomedical-icons.svg#microscope"/></svg></div><div><h1 id="methodology-heading">Methodology</h1><p>Experimental design, biological controls and interpretation boundaries.</p></div></div>
+      <section class="card method-flow" aria-labelledby="architecture-heading">
+        <p class="section-label">Cross-cohort study</p><h2 id="architecture-heading">From lesion images to class scores</h2><p>Lesion type links the independent GLENDA and GSE141549 cohorts. The image label <code>tie</code> maps to deep endometriosis.</p>
+        <div class="training-lane"><div class="lane-heading"><h3>Training</h3><p>Image classification and auxiliary supervision</p></div><div class="training-nodes">
+          <div class="diagram-node imaging-source"><svg class="icon" aria-hidden="true"><use href="/ui/assets/biomedical-icons.svg#scan"/></svg><div><strong>GLENDA v1.5</strong><small>Lesion crop and class label</small></div></div>
+          <div class="diagram-node encoder"><svg class="icon" aria-hidden="true"><use href="/ui/assets/biomedical-icons.svg#chip"/></svg><div><strong>Shared ResNet18</strong><small>Image feature encoder</small></div></div>
+          <div class="diagram-heads"><div class="diagram-node"><svg class="icon" aria-hidden="true"><use href="/ui/assets/biomedical-icons.svg#chart"/></svg><div><strong>Three-class head</strong><small>Class-weighted cross-entropy</small></div></div><div class="diagram-node dna-node"><svg class="icon" aria-hidden="true"><use href="/ui/assets/biomedical-icons.svg#molecule"/></svg><div><strong>Five-output auxiliary head</strong><small>Mean squared error against the class pathway target</small></div></div></div>
+          <div class="diagram-node dna-node genomic-source"><svg class="icon" aria-hidden="true"><use href="/ui/assets/biomedical-icons.svg#dna"/></svg><div><strong>GSE141549 → Auxiliary loss</strong><small>Five-dimensional class target</small></div></div>
+        </div><p class="compact">Shared image features feed both heads. The GSE141549 class profile supplies supervision for the auxiliary loss. A_gpu uses auxiliary weight 0 and C uses 0.1 on the original JSON target scale.</p></div>
+        <div class="inference-lane"><div class="lane-heading"><h3>Inference</h3><p>Image-only class prediction</p></div><ol aria-label="Image-only inference sequence"><li><svg class="icon" aria-hidden="true"><use href="/ui/assets/biomedical-icons.svg#image"/></svg>Laparoscopic lesion crop</li><li><svg class="icon" aria-hidden="true"><use href="/ui/assets/biomedical-icons.svg#chip"/></svg>ResNet18 features</li><li><svg class="icon" aria-hidden="true"><use href="/ui/assets/biomedical-icons.svg#chart"/></svg>Three class scores</li></ol></div>
+      </section>
+      <div class="method-grid content-section">
+        <article class="card"><h2>Balanced protocol</h2><dl class="protocol-list"><dt>Evaluation</dt><dd>Case-grouped, five-fold CV</dd><dt>Training seeds</dt><dd>42, 43, 44</dd><dt>Control seeds</dt><dd>11, 22, 33</dd><dt>Optimization</dt><dd>AdamW, LR 0.0001, weight decay 0.01</dd><dt>Epochs per fold</dt><dd>20</dd><dt>Train / test batch</dt><dd>16 / 32</dd></dl></article>
+        <article class="card"><h2>Biological specificity controls</h2><dl class="definition-list control-list"><dt>D1 and D2</dt><dd>Complete derangements preserve target geometry and change class assignments.</dd><dt>Random Class</dt><dd>Random class targets preserve centered RMS and change target geometry.</dd><dt>Random Membership</dt><dd>Randomized pathway gene membership changes target scale as well as geometry.</dd></dl></article>
+        <article class="card"><h2>Primary outcomes and contribution</h2><p>Macro AUROC and DIE average precision are prespecified primary outcomes. Paired bootstrap intervals use case clusters. EndoXAI combines cross-cohort auxiliary supervision, image-only inference and a controlled evaluation of biological specificity.</p></article>
+        <article class="card"><h2>Limitations and future work</h2><p>Internal cross-validation uses annotated crops from grouped cases. The primary C versus A_gpu intervals include zero. Independent-cohort validation, score calibration and quantitative Grad-CAM localization remain open.</p><a class="text-link" href="#research-results">Review the evidence</a></article>
+      </div>
+    </section>
+    <footer class="page-footer"><span>EndoXAI · Biomedical research prototype</span><a href="/docs" target="_blank" rel="noopener">API documentation</a><strong>For research purposes only. Not for clinical diagnosis.</strong></footer>
+  </main>
+</body>
+</html>

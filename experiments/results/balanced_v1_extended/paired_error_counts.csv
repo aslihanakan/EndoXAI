@@ -1,0 +1,73 @@
+unit,subset,training_seed,outcome,n,distinct_cases
+crop,All,42,A wrong / C right,26,20
+crop,All,42,A right / C wrong,12,10
+crop,All,42,Both right,451,91
+crop,All,42,Both wrong,71,43
+crop,True DIE,42,A wrong / C right,12,10
+crop,True DIE,42,A right / C wrong,0,0
+crop,True DIE,42,Both right,25,18
+crop,True DIE,42,Both wrong,14,11
+crop,True non-DIE,42,A wrong / C right,14,12
+crop,True non-DIE,42,A right / C wrong,12,10
+crop,True non-DIE,42,Both right,426,86
+crop,True non-DIE,42,Both wrong,57,34
+case,All,42,A wrong / C right,3,3
+case,All,42,A right / C wrong,4,4
+case,All,42,Both right,63,63
+case,All,42,Both wrong,28,28
+case,True DIE,42,A wrong / C right,2,2
+case,True DIE,42,A right / C wrong,0,0
+case,True DIE,42,Both right,21,21
+case,True DIE,42,Both wrong,3,3
+case,True non-DIE,42,A wrong / C right,1,1
+case,True non-DIE,42,A right / C wrong,4,4
+case,True non-DIE,42,Both right,42,42
+case,True non-DIE,42,Both wrong,25,25
+crop,All,43,A wrong / C right,15,13
+crop,All,43,A right / C wrong,16,15
+crop,All,43,Both right,449,88
+crop,All,43,Both wrong,80,41
+crop,True DIE,43,A wrong / C right,2,1
+crop,True DIE,43,A right / C wrong,2,2
+crop,True DIE,43,Both right,28,19
+crop,True DIE,43,Both wrong,19,13
+crop,True non-DIE,43,A wrong / C right,13,12
+crop,True non-DIE,43,A right / C wrong,14,13
+crop,True non-DIE,43,Both right,421,82
+crop,True non-DIE,43,Both wrong,61,30
+case,All,43,A wrong / C right,6,6
+case,All,43,A right / C wrong,3,3
+case,All,43,Both right,62,62
+case,All,43,Both wrong,27,27
+case,True DIE,43,A wrong / C right,1,1
+case,True DIE,43,A right / C wrong,2,2
+case,True DIE,43,Both right,20,20
+case,True DIE,43,Both wrong,3,3
+case,True non-DIE,43,A wrong / C right,5,5
+case,True non-DIE,43,A right / C wrong,1,1
+case,True non-DIE,43,Both right,42,42
+case,True non-DIE,43,Both wrong,24,24
+crop,All,44,A wrong / C right,24,18
+crop,All,44,A right / C wrong,6,4
+crop,All,44,Both right,465,92
+crop,All,44,Both wrong,65,39
+crop,True DIE,44,A wrong / C right,5,5
+crop,True DIE,44,A right / C wrong,0,0
+crop,True DIE,44,Both right,27,19
+crop,True DIE,44,Both wrong,19,14
+crop,True non-DIE,44,A wrong / C right,19,16
+crop,True non-DIE,44,A right / C wrong,6,4
+crop,True non-DIE,44,Both right,438,86
+crop,True non-DIE,44,Both wrong,46,28
+case,All,44,A wrong / C right,6,6
+case,All,44,A right / C wrong,1,1
+case,All,44,Both right,65,65
+case,All,44,Both wrong,26,26
+case,True DIE,44,A wrong / C right,0,0
+case,True DIE,44,A right / C wrong,0,0
+case,True DIE,44,Both right,21,21
+case,True DIE,44,Both wrong,5,5
+case,True non-DIE,44,A wrong / C right,6,6
+case,True non-DIE,44,A right / C wrong,1,1
+case,True non-DIE,44,Both right,44,44
+case,True non-DIE,44,Both wrong,21,21

@@ -1,0 +1,78 @@
+{
+  "schema_version": "1.0",
+  "purpose": "class_level_auxiliary_training_targets",
+  "class_order": [
+    "peritoneal",
+    "ovarian",
+    "deep"
+  ],
+  "class_to_index": {
+    "peritoneal": 0,
+    "ovarian": 1,
+    "deep": 2
+  },
+  "pathway_order": [
+    "R-HSA-1474244",
+    "R-HSA-69278",
+    "R-HSA-6811434",
+    "R-HSA-372790",
+    "R-HSA-211859"
+  ],
+  "pathway_names": [
+    "Extracellular matrix organization",
+    "Cell Cycle, Mitotic",
+    "COPI-dependent Golgi-to-ER retrograde traffic",
+    "Signaling by GPCR",
+    "Biological oxidations"
+  ],
+  "targets": [
+    [
+      0.09674556280924225,
+      0.08952851311871265,
+      0.2509005063536523,
+      0.08871970811445559,
+      0.16824826585554184
+    ],
+    [
+      -0.33095664448393525,
+      0.07511374034947792,
+      -0.18986025686335473,
+      -0.47795904243363924,
+      -0.023046081230214
+    ],
+    [
+      0.2342110816746853,
+      -0.1646422534681871,
+      -0.061040249490300506,
+      0.38923933431918106,
+      -0.14520218462532983
+    ]
+  ],
+  "participant_counts": {
+    "peritoneal": 54,
+    "ovarian": 25,
+    "deep": 56
+  },
+  "scaling": {
+    "method": "class_balanced_participant_level_standardization",
+    "mean": [
+      0.08753167697270968,
+      0.1121729343895978,
+      0.12557956072489446,
+      -0.0851239664437402,
+      -0.018263207444469222
+    ],
+    "std": [
+      0.014465085231689384,
+      0.015922283661602827,
+      0.014050991093234494,
+      0.010730531390055819,
+      0.010448559429398993
+    ]
+  },
+  "limitations": [
+    "Targets describe classes, not individual image patients.",
+    "Targets are used during training only.",
+    "Molecular activity prediction has not been validated."
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "class_order": ["peritoneal", "ovarian", "deep"],
+  "image_class_ids": ["peritoneum", "ovar", "tie"],
+  "image_prob_columns": ["p_peritoneum", "p_ovar", "p_tie"],
+  "display_labels": ["Peritoneum", "Over", "DIE"]
+}

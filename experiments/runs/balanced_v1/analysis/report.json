@@ -1,0 +1,111 @@
+{
+  "total_runs": 30,
+  "total_folds": 150,
+  "reference": "A_gpu",
+  "manifest_sha256": "3ef9961caf591073adf844a3d7b25e0a7267bafb006ded7ed3f4f9dc9a316fd1",
+  "bootstrap_seed": 0,
+  "bootstrap_unit": "group",
+  "random_membership_limitation": "Random Membership hedef RMS'i (aktif control seed'lerde 0.374–0.509), C ve Random Class RMS'inden (0.2243) yüksektir. Aynı lambda altında yardımcı kaybın ölçeği farklı olabilir. Protokol gereği hedefler yeniden ölçeklenmez.",
+  "comparisons": [
+    {
+      "comparison": "C - A_gpu",
+      "metric": "macro_auroc",
+      "estimate": 0.0029744177266617378,
+      "bootstrap_mean": 0.002818615189470635,
+      "ci95_low": -0.004476454700641705,
+      "ci95_high": 0.00956197154241922,
+      "n_boot": 1000,
+      "requested_boot": 1000
+    },
+    {
+      "comparison": "C - A_gpu",
+      "metric": "die_ap",
+      "estimate": 0.024655661159875997,
+      "bootstrap_mean": 0.02354196992440265,
+      "ci95_low": -0.005018046489350843,
+      "ci95_high": 0.05100807098886155,
+      "n_boot": 1000,
+      "requested_boot": 1000
+    },
+    {
+      "comparison": "C - D1",
+      "metric": "macro_auroc",
+      "estimate": 0.003055621216273008,
+      "bootstrap_mean": 0.0027389119402200556,
+      "ci95_low": -0.0038572409012684076,
+      "ci95_high": 0.00812171002983857,
+      "n_boot": 1000,
+      "requested_boot": 1000
+    },
+    {
+      "comparison": "C - D1",
+      "metric": "die_ap",
+      "estimate": 0.01573382451033184,
+      "bootstrap_mean": 0.017329562307202683,
+      "ci95_low": -0.009965216310299722,
+      "ci95_high": 0.04505498582359785,
+      "n_boot": 1000,
+      "requested_boot": 1000
+    },
+    {
+      "comparison": "C - D2",
+      "metric": "macro_auroc",
+      "estimate": -0.0021900583876416357,
+      "bootstrap_mean": -0.0024155908441799994,
+      "ci95_low": -0.008613518345844704,
+      "ci95_high": 0.0032576901595293296,
+      "n_boot": 1000,
+      "requested_boot": 1000
+    },
+    {
+      "comparison": "C - D2",
+      "metric": "die_ap",
+      "estimate": 0.00556580560593023,
+      "bootstrap_mean": 0.004164362516887229,
+      "ci95_low": -0.024580351411317633,
+      "ci95_high": 0.035464007235731905,
+      "n_boot": 1000,
+      "requested_boot": 1000
+    },
+    {
+      "comparison": "C - D_random_class",
+      "metric": "macro_auroc",
+      "estimate": 0.0016710650097184754,
+      "bootstrap_mean": 0.0015396873507585846,
+      "ci95_low": -0.0038578441595897794,
+      "ci95_high": 0.007174022599097357,
+      "n_boot": 1000,
+      "requested_boot": 1000
+    },
+    {
+      "comparison": "C - D_random_class",
+      "metric": "die_ap",
+      "estimate": 0.02507790905780727,
+      "bootstrap_mean": 0.02517367482601364,
+      "ci95_low": 0.0015621023938548902,
+      "ci95_high": 0.05108635901416505,
+      "n_boot": 1000,
+      "requested_boot": 1000
+    },
+    {
+      "comparison": "C - D_random_membership",
+      "metric": "macro_auroc",
+      "estimate": 0.00036734962391260506,
+      "bootstrap_mean": 0.0003720342874764482,
+      "ci95_low": -0.004043681062185577,
+      "ci95_high": 0.004761741942429398,
+      "n_boot": 1000,
+      "requested_boot": 1000
+    },
+    {
+      "comparison": "C - D_random_membership",
+      "metric": "die_ap",
+      "estimate": 0.017502067086021644,
+      "bootstrap_mean": 0.016960377497213082,
+      "ci95_low": -0.009940772626756496,
+      "ci95_high": 0.04565141525607281,
+      "n_boot": 1000,
+      "requested_boot": 1000
+    }
+  ]
+}

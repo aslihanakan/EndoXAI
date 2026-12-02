@@ -1,0 +1,6 @@
+{
+  "evidence_threshold": 0.9763575732707979,
+  "evidence_threshold_note": "cv_tahminleri.csv, %95 özgüllük, fold dışı tahminler (video havuzlu)",
+  "crop_low_conf": 0.7,
+  "crop_low_conf_note": "kirpma_tahminleri s42, CV: >=0.7 dogruluk 0.90 (kapsam 0.85)"
+}

@@ -1,0 +1,16 @@
+# Scientific contribution and positioning
+
+EndoXAI tests whether class-level transcriptomic pathway profiles from GSE141549 can guide a laparoscopic image classifier trained on GLENDA. The cohorts are linked by a prespecified lesion-type mapping. Each training crop receives the fixed pathway target associated with its lesion class. A ResNet18 backbone learns the image classification task jointly with a five-output auxiliary regression task. The classification logits determine the image-only prediction. No patient-level genomic input is required at inference.
+
+## Contributions
+
+1. **Cross-cohort pathway-guided auxiliary learning.** The experiment uses an external transcriptomic resource to define class-level supervision in an image classifier. This is an application of auxiliary-task learning to a cross-cohort setting. The training design can be understood in the context of prior multitask learning research. [Caruana, *Multitask Learning*, 1997](https://doi.org/10.1023/A:1007379606734)
+2. **Image-only inference with class-level biological supervision during training.** The auxiliary head and class head consume shared image features. The class head does not take auxiliary outputs as inputs. This architecture does not expose a concept bottleneck with concept-intervention semantics. The distinction matters when comparing this work with models that route predictions through explicitly annotated concepts. [Koh et al., *Concept Bottleneck Models*, 2020](https://proceedings.mlr.press/v119/koh20a.html)
+3. **Biological specificity assessment.** The 30-run design pairs the true target mapping with an image-only reference, two complete class derangements, random class targets, and randomized pathway memberships. It asks whether a performance change is specific to the supplied biological mapping under these controls. The current evidence does not establish such specificity across the primary outcomes and controls.
+4. **Auditable qualitative follow-up.** Paired held-out crop and case analyses make improvements and regressions visible. Deterministically selected DIE examples use the same fixed logit and the appropriate held-out fold checkpoint for each model. Grad-CAM supplies qualitative, class-score-dependent visualization. [Selvaraju et al., *Grad-CAM*, 2017](https://openaccess.thecvf.com/content_iccv_2017/html/Selvaraju_Grad-CAM_Visual_Explanations_ICCV_2017_paper.html)
+
+## Suggested manuscript wording
+
+> We evaluated cross-cohort transcriptomic pathway-guided auxiliary learning for three-way laparoscopic lesion classification with image-only inference. A balanced, case-grouped five-fold study compared true class-linked targets with a classification-only reference and three families of controls. The true-target model had the highest mean DIE average precision, although its prespecified comparison with the classification-only reference remained inconclusive and the experiments did not establish biological specificity.
+
+The contribution is the formulation and the controlled assessment. This positioning draws on selected primary research and does not establish priority over all prior studies. [Results](scientific_results.md) · [Limitations](scientific_limitations.md)

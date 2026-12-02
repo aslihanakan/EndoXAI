@@ -1,0 +1,693 @@
+{
+  "schema_version": "1.0",
+  "plan_name": "EndoXAI_Final_Balanced_Plan",
+  "total_runs": 30,
+  "total_folds": 150,
+  "total_epochs": 3000,
+  "fixed_hyperparameters": {
+    "backbone": "ResNet18 (ImageNet)",
+    "cv_folds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "epochs": 20,
+    "lambda_aux_default": 0.1,
+    "lambda_aux_model_A": 0.0,
+    "lr": 0.0001,
+    "optimizer": "AdamW (weight_decay=0.01)",
+    "scheduler": "CosineAnnealingLR",
+    "train_batch_size": 16,
+    "test_batch_size": 32,
+    "target_scaling": "raw_direct_json (legacy_scale=False)",
+    "hardware": "Google Colab GPU"
+  },
+  "excluded_from_active_scope": {
+    "variants": [
+      "D_sample"
+    ],
+    "control_seeds": [
+      44,
+      55
+    ],
+    "note": "Code support remains intact; excluded from active 30-run budget."
+  },
+  "evaluation_protocol": {
+    "primary_reference": "experiments/runs/balanced_v1/A_gpu",
+    "preserved_legacy_reference": "experiments/runs/A_ref",
+    "primary_metrics": [
+      "Macro AUROC",
+      "DIE (tie) Average Precision (AP)"
+    ],
+    "secondary_metrics": [
+      "Per-class AUROC",
+      "Per-class AP",
+      "Balanced Accuracy",
+      "Macro F1"
+    ],
+    "planned_comparisons": [
+      "C - A_gpu",
+      "C - D1",
+      "C - D2",
+      "C - D_random_class",
+      "C - D_random_membership"
+    ],
+    "bootstrap_method": "Clustered patient-level paired bootstrap (B=1000, 98 cases, 95% CI)",
+    "seed_metric_distinction": "Seed-averaged metrics (mean +/- std across seeds) are strictly separated from ensemble-like probability-averaged metrics."
+  },
+  "runs": [
+    {
+      "exp_id": "EXP_01_A_gpu_s42",
+      "group": "A_gpu",
+      "variant": "A",
+      "target_source": "none",
+      "training_seed": 42,
+      "control_seed": null,
+      "perm_id": null,
+      "lambda_aux": 0.0,
+      "epochs": 20,
+      "folds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "save_models": true,
+      "outdir": "experiments/runs/balanced_v1/A_gpu/s42",
+      "command": "python experiments/src/train_cv.py --variant A --seeds 42 --epochs 20 --folds 0 1 2 3 4 --exp-id EXP_01_A_gpu_s42 --outdir experiments/runs/balanced_v1/A_gpu/s42 --lr 0.0001 --lam 0.0 --save-models --raw-targets --require-cuda"
+    },
+    {
+      "exp_id": "EXP_02_A_gpu_s43",
+      "group": "A_gpu",
+      "variant": "A",
+      "target_source": "none",
+      "training_seed": 43,
+      "control_seed": null,
+      "perm_id": null,
+      "lambda_aux": 0.0,
+      "epochs": 20,
+      "folds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "save_models": true,
+      "outdir": "experiments/runs/balanced_v1/A_gpu/s43",
+      "command": "python experiments/src/train_cv.py --variant A --seeds 43 --epochs 20 --folds 0 1 2 3 4 --exp-id EXP_02_A_gpu_s43 --outdir experiments/runs/balanced_v1/A_gpu/s43 --lr 0.0001 --lam 0.0 --save-models --raw-targets --require-cuda"
+    },
+    {
+      "exp_id": "EXP_03_A_gpu_s44",
+      "group": "A_gpu",
+      "variant": "A",
+      "target_source": "none",
+      "training_seed": 44,
+      "control_seed": null,
+      "perm_id": null,
+      "lambda_aux": 0.0,
+      "epochs": 20,
+      "folds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "save_models": true,
+      "outdir": "experiments/runs/balanced_v1/A_gpu/s44",
+      "command": "python experiments/src/train_cv.py --variant A --seeds 44 --epochs 20 --folds 0 1 2 3 4 --exp-id EXP_03_A_gpu_s44 --outdir experiments/runs/balanced_v1/A_gpu/s44 --lr 0.0001 --lam 0.0 --save-models --raw-targets --require-cuda"
+    },
+    {
+      "exp_id": "EXP_04_C_s42",
+      "group": "C",
+      "variant": "C",
+      "target_source": "data/pathway/cnn_pathway_targets.json",
+      "training_seed": 42,
+      "control_seed": null,
+      "perm_id": null,
+      "lambda_aux": 0.1,
+      "epochs": 20,
+      "folds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "save_models": true,
+      "outdir": "experiments/runs/balanced_v1/C_lam0.1/s42",
+      "command": "python experiments/src/train_cv.py --variant C --seeds 42 --epochs 20 --folds 0 1 2 3 4 --exp-id EXP_04_C_s42 --outdir experiments/runs/balanced_v1/C_lam0.1/s42 --lr 0.0001 --lam 0.1 --save-models --raw-targets --require-cuda"
+    },
+    {
+      "exp_id": "EXP_05_C_s43",
+      "group": "C",
+      "variant": "C",
+      "target_source": "data/pathway/cnn_pathway_targets.json",
+      "training_seed": 43,
+      "control_seed": null,
+      "perm_id": null,
+      "lambda_aux": 0.1,
+      "epochs": 20,
+      "folds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "save_models": true,
+      "outdir": "experiments/runs/balanced_v1/C_lam0.1/s43",
+      "command": "python experiments/src/train_cv.py --variant C --seeds 43 --epochs 20 --folds 0 1 2 3 4 --exp-id EXP_05_C_s43 --outdir experiments/runs/balanced_v1/C_lam0.1/s43 --lr 0.0001 --lam 0.1 --save-models --raw-targets --require-cuda"
+    },
+    {
+      "exp_id": "EXP_06_C_s44",
+      "group": "C",
+      "variant": "C",
+      "target_source": "data/pathway/cnn_pathway_targets.json",
+      "training_seed": 44,
+      "control_seed": null,
+      "perm_id": null,
+      "lambda_aux": 0.1,
+      "epochs": 20,
+      "folds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "save_models": true,
+      "outdir": "experiments/runs/balanced_v1/C_lam0.1/s44",
+      "command": "python experiments/src/train_cv.py --variant C --seeds 44 --epochs 20 --folds 0 1 2 3 4 --exp-id EXP_06_C_s44 --outdir experiments/runs/balanced_v1/C_lam0.1/s44 --lr 0.0001 --lam 0.1 --save-models --raw-targets --require-cuda"
+    },
+    {
+      "exp_id": "EXP_07_D1_s42",
+      "group": "D1",
+      "variant": "D_perm",
+      "target_source": "data/pathway/cnn_pathway_targets.json (perm_id=0)",
+      "training_seed": 42,
+      "control_seed": null,
+      "perm_id": 0,
+      "lambda_aux": 0.1,
+      "epochs": 20,
+      "folds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "save_models": false,
+      "outdir": "experiments/runs/balanced_v1/Dperm0_lam0.1/s42",
+      "command": "python experiments/src/train_cv.py --variant D_perm --seeds 42 --epochs 20 --folds 0 1 2 3 4 --exp-id EXP_07_D1_s42 --outdir experiments/runs/balanced_v1/Dperm0_lam0.1/s42 --lr 0.0001 --lam 0.1 --perm-id 0 --raw-targets --require-cuda"
+    },
+    {
+      "exp_id": "EXP_08_D1_s43",
+      "group": "D1",
+      "variant": "D_perm",
+      "target_source": "data/pathway/cnn_pathway_targets.json (perm_id=0)",
+      "training_seed": 43,
+      "control_seed": null,
+      "perm_id": 0,
+      "lambda_aux": 0.1,
+      "epochs": 20,
+      "folds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "save_models": false,
+      "outdir": "experiments/runs/balanced_v1/Dperm0_lam0.1/s43",
+      "command": "python experiments/src/train_cv.py --variant D_perm --seeds 43 --epochs 20 --folds 0 1 2 3 4 --exp-id EXP_08_D1_s43 --outdir experiments/runs/balanced_v1/Dperm0_lam0.1/s43 --lr 0.0001 --lam 0.1 --perm-id 0 --raw-targets --require-cuda"
+    },
+    {
+      "exp_id": "EXP_09_D1_s44",
+      "group": "D1",
+      "variant": "D_perm",
+      "target_source": "data/pathway/cnn_pathway_targets.json (perm_id=0)",
+      "training_seed": 44,
+      "control_seed": null,
+      "perm_id": 0,
+      "lambda_aux": 0.1,
+      "epochs": 20,
+      "folds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "save_models": false,
+      "outdir": "experiments/runs/balanced_v1/Dperm0_lam0.1/s44",
+      "command": "python experiments/src/train_cv.py --variant D_perm --seeds 44 --epochs 20 --folds 0 1 2 3 4 --exp-id EXP_09_D1_s44 --outdir experiments/runs/balanced_v1/Dperm0_lam0.1/s44 --lr 0.0001 --lam 0.1 --perm-id 0 --raw-targets --require-cuda"
+    },
+    {
+      "exp_id": "EXP_10_D2_s42",
+      "group": "D2",
+      "variant": "D_perm",
+      "target_source": "data/pathway/cnn_pathway_targets.json (perm_id=1)",
+      "training_seed": 42,
+      "control_seed": null,
+      "perm_id": 1,
+      "lambda_aux": 0.1,
+      "epochs": 20,
+      "folds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "save_models": false,
+      "outdir": "experiments/runs/balanced_v1/Dperm1_lam0.1/s42",
+      "command": "python experiments/src/train_cv.py --variant D_perm --seeds 42 --epochs 20 --folds 0 1 2 3 4 --exp-id EXP_10_D2_s42 --outdir experiments/runs/balanced_v1/Dperm1_lam0.1/s42 --lr 0.0001 --lam 0.1 --perm-id 1 --raw-targets --require-cuda"
+    },
+    {
+      "exp_id": "EXP_11_D2_s43",
+      "group": "D2",
+      "variant": "D_perm",
+      "target_source": "data/pathway/cnn_pathway_targets.json (perm_id=1)",
+      "training_seed": 43,
+      "control_seed": null,
+      "perm_id": 1,
+      "lambda_aux": 0.1,
+      "epochs": 20,
+      "folds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "save_models": false,
+      "outdir": "experiments/runs/balanced_v1/Dperm1_lam0.1/s43",
+      "command": "python experiments/src/train_cv.py --variant D_perm --seeds 43 --epochs 20 --folds 0 1 2 3 4 --exp-id EXP_11_D2_s43 --outdir experiments/runs/balanced_v1/Dperm1_lam0.1/s43 --lr 0.0001 --lam 0.1 --perm-id 1 --raw-targets --require-cuda"
+    },
+    {
+      "exp_id": "EXP_12_D2_s44",
+      "group": "D2",
+      "variant": "D_perm",
+      "target_source": "data/pathway/cnn_pathway_targets.json (perm_id=1)",
+      "training_seed": 44,
+      "control_seed": null,
+      "perm_id": 1,
+      "lambda_aux": 0.1,
+      "epochs": 20,
+      "folds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "save_models": false,
+      "outdir": "experiments/runs/balanced_v1/Dperm1_lam0.1/s44",
+      "command": "python experiments/src/train_cv.py --variant D_perm --seeds 44 --epochs 20 --folds 0 1 2 3 4 --exp-id EXP_12_D2_s44 --outdir experiments/runs/balanced_v1/Dperm1_lam0.1/s44 --lr 0.0001 --lam 0.1 --perm-id 1 --raw-targets --require-cuda"
+    },
+    {
+      "exp_id": "EXP_13_DRC_cs11_s42",
+      "group": "D_random_class",
+      "variant": "D_random_class",
+      "target_source": "data/pathway/random_class_target_controls.json",
+      "training_seed": 42,
+      "control_seed": 11,
+      "perm_id": null,
+      "lambda_aux": 0.1,
+      "epochs": 20,
+      "folds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "save_models": false,
+      "outdir": "experiments/runs/balanced_v1/D_random_class_cs11_lam0.1/s42",
+      "command": "python experiments/src/train_cv.py --variant D_random_class --seeds 42 --epochs 20 --folds 0 1 2 3 4 --exp-id EXP_13_DRC_cs11_s42 --outdir experiments/runs/balanced_v1/D_random_class_cs11_lam0.1/s42 --lr 0.0001 --lam 0.1 --control-seed 11 --raw-targets --require-cuda"
+    },
+    {
+      "exp_id": "EXP_14_DRC_cs11_s43",
+      "group": "D_random_class",
+      "variant": "D_random_class",
+      "target_source": "data/pathway/random_class_target_controls.json",
+      "training_seed": 43,
+      "control_seed": 11,
+      "perm_id": null,
+      "lambda_aux": 0.1,
+      "epochs": 20,
+      "folds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "save_models": false,
+      "outdir": "experiments/runs/balanced_v1/D_random_class_cs11_lam0.1/s43",
+      "command": "python experiments/src/train_cv.py --variant D_random_class --seeds 43 --epochs 20 --folds 0 1 2 3 4 --exp-id EXP_14_DRC_cs11_s43 --outdir experiments/runs/balanced_v1/D_random_class_cs11_lam0.1/s43 --lr 0.0001 --lam 0.1 --control-seed 11 --raw-targets --require-cuda"
+    },
+    {
+      "exp_id": "EXP_15_DRC_cs11_s44",
+      "group": "D_random_class",
+      "variant": "D_random_class",
+      "target_source": "data/pathway/random_class_target_controls.json",
+      "training_seed": 44,
+      "control_seed": 11,
+      "perm_id": null,
+      "lambda_aux": 0.1,
+      "epochs": 20,
+      "folds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "save_models": false,
+      "outdir": "experiments/runs/balanced_v1/D_random_class_cs11_lam0.1/s44",
+      "command": "python experiments/src/train_cv.py --variant D_random_class --seeds 44 --epochs 20 --folds 0 1 2 3 4 --exp-id EXP_15_DRC_cs11_s44 --outdir experiments/runs/balanced_v1/D_random_class_cs11_lam0.1/s44 --lr 0.0001 --lam 0.1 --control-seed 11 --raw-targets --require-cuda"
+    },
+    {
+      "exp_id": "EXP_16_DRC_cs22_s42",
+      "group": "D_random_class",
+      "variant": "D_random_class",
+      "target_source": "data/pathway/random_class_target_controls.json",
+      "training_seed": 42,
+      "control_seed": 22,
+      "perm_id": null,
+      "lambda_aux": 0.1,
+      "epochs": 20,
+      "folds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "save_models": false,
+      "outdir": "experiments/runs/balanced_v1/D_random_class_cs22_lam0.1/s42",
+      "command": "python experiments/src/train_cv.py --variant D_random_class --seeds 42 --epochs 20 --folds 0 1 2 3 4 --exp-id EXP_16_DRC_cs22_s42 --outdir experiments/runs/balanced_v1/D_random_class_cs22_lam0.1/s42 --lr 0.0001 --lam 0.1 --control-seed 22 --raw-targets --require-cuda"
+    },
+    {
+      "exp_id": "EXP_17_DRC_cs22_s43",
+      "group": "D_random_class",
+      "variant": "D_random_class",
+      "target_source": "data/pathway/random_class_target_controls.json",
+      "training_seed": 43,
+      "control_seed": 22,
+      "perm_id": null,
+      "lambda_aux": 0.1,
+      "epochs": 20,
+      "folds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "save_models": false,
+      "outdir": "experiments/runs/balanced_v1/D_random_class_cs22_lam0.1/s43",
+      "command": "python experiments/src/train_cv.py --variant D_random_class --seeds 43 --epochs 20 --folds 0 1 2 3 4 --exp-id EXP_17_DRC_cs22_s43 --outdir experiments/runs/balanced_v1/D_random_class_cs22_lam0.1/s43 --lr 0.0001 --lam 0.1 --control-seed 22 --raw-targets --require-cuda"
+    },
+    {
+      "exp_id": "EXP_18_DRC_cs22_s44",
+      "group": "D_random_class",
+      "variant": "D_random_class",
+      "target_source": "data/pathway/random_class_target_controls.json",
+      "training_seed": 44,
+      "control_seed": 22,
+      "perm_id": null,
+      "lambda_aux": 0.1,
+      "epochs": 20,
+      "folds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "save_models": false,
+      "outdir": "experiments/runs/balanced_v1/D_random_class_cs22_lam0.1/s44",
+      "command": "python experiments/src/train_cv.py --variant D_random_class --seeds 44 --epochs 20 --folds 0 1 2 3 4 --exp-id EXP_18_DRC_cs22_s44 --outdir experiments/runs/balanced_v1/D_random_class_cs22_lam0.1/s44 --lr 0.0001 --lam 0.1 --control-seed 22 --raw-targets --require-cuda"
+    },
+    {
+      "exp_id": "EXP_19_DRC_cs33_s42",
+      "group": "D_random_class",
+      "variant": "D_random_class",
+      "target_source": "data/pathway/random_class_target_controls.json",
+      "training_seed": 42,
+      "control_seed": 33,
+      "perm_id": null,
+      "lambda_aux": 0.1,
+      "epochs": 20,
+      "folds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "save_models": false,
+      "outdir": "experiments/runs/balanced_v1/D_random_class_cs33_lam0.1/s42",
+      "command": "python experiments/src/train_cv.py --variant D_random_class --seeds 42 --epochs 20 --folds 0 1 2 3 4 --exp-id EXP_19_DRC_cs33_s42 --outdir experiments/runs/balanced_v1/D_random_class_cs33_lam0.1/s42 --lr 0.0001 --lam 0.1 --control-seed 33 --raw-targets --require-cuda"
+    },
+    {
+      "exp_id": "EXP_20_DRC_cs33_s43",
+      "group": "D_random_class",
+      "variant": "D_random_class",
+      "target_source": "data/pathway/random_class_target_controls.json",
+      "training_seed": 43,
+      "control_seed": 33,
+      "perm_id": null,
+      "lambda_aux": 0.1,
+      "epochs": 20,
+      "folds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "save_models": false,
+      "outdir": "experiments/runs/balanced_v1/D_random_class_cs33_lam0.1/s43",
+      "command": "python experiments/src/train_cv.py --variant D_random_class --seeds 43 --epochs 20 --folds 0 1 2 3 4 --exp-id EXP_20_DRC_cs33_s43 --outdir experiments/runs/balanced_v1/D_random_class_cs33_lam0.1/s43 --lr 0.0001 --lam 0.1 --control-seed 33 --raw-targets --require-cuda"
+    },
+    {
+      "exp_id": "EXP_21_DRC_cs33_s44",
+      "group": "D_random_class",
+      "variant": "D_random_class",
+      "target_source": "data/pathway/random_class_target_controls.json",
+      "training_seed": 44,
+      "control_seed": 33,
+      "perm_id": null,
+      "lambda_aux": 0.1,
+      "epochs": 20,
+      "folds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "save_models": false,
+      "outdir": "experiments/runs/balanced_v1/D_random_class_cs33_lam0.1/s44",
+      "command": "python experiments/src/train_cv.py --variant D_random_class --seeds 44 --epochs 20 --folds 0 1 2 3 4 --exp-id EXP_21_DRC_cs33_s44 --outdir experiments/runs/balanced_v1/D_random_class_cs33_lam0.1/s44 --lr 0.0001 --lam 0.1 --control-seed 33 --raw-targets --require-cuda"
+    },
+    {
+      "exp_id": "EXP_22_DRM_cs11_s42",
+      "group": "D_random_membership",
+      "variant": "D_random_membership",
+      "target_source": "data/pathway/random_membership_controls.json",
+      "training_seed": 42,
+      "control_seed": 11,
+      "perm_id": null,
+      "lambda_aux": 0.1,
+      "epochs": 20,
+      "folds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "save_models": false,
+      "outdir": "experiments/runs/balanced_v1/D_random_membership_cs11_lam0.1/s42",
+      "command": "python experiments/src/train_cv.py --variant D_random_membership --seeds 42 --epochs 20 --folds 0 1 2 3 4 --exp-id EXP_22_DRM_cs11_s42 --outdir experiments/runs/balanced_v1/D_random_membership_cs11_lam0.1/s42 --lr 0.0001 --lam 0.1 --control-seed 11 --raw-targets --require-cuda"
+    },
+    {
+      "exp_id": "EXP_23_DRM_cs11_s43",
+      "group": "D_random_membership",
+      "variant": "D_random_membership",
+      "target_source": "data/pathway/random_membership_controls.json",
+      "training_seed": 43,
+      "control_seed": 11,
+      "perm_id": null,
+      "lambda_aux": 0.1,
+      "epochs": 20,
+      "folds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "save_models": false,
+      "outdir": "experiments/runs/balanced_v1/D_random_membership_cs11_lam0.1/s43",
+      "command": "python experiments/src/train_cv.py --variant D_random_membership --seeds 43 --epochs 20 --folds 0 1 2 3 4 --exp-id EXP_23_DRM_cs11_s43 --outdir experiments/runs/balanced_v1/D_random_membership_cs11_lam0.1/s43 --lr 0.0001 --lam 0.1 --control-seed 11 --raw-targets --require-cuda"
+    },
+    {
+      "exp_id": "EXP_24_DRM_cs11_s44",
+      "group": "D_random_membership",
+      "variant": "D_random_membership",
+      "target_source": "data/pathway/random_membership_controls.json",
+      "training_seed": 44,
+      "control_seed": 11,
+      "perm_id": null,
+      "lambda_aux": 0.1,
+      "epochs": 20,
+      "folds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "save_models": false,
+      "outdir": "experiments/runs/balanced_v1/D_random_membership_cs11_lam0.1/s44",
+      "command": "python experiments/src/train_cv.py --variant D_random_membership --seeds 44 --epochs 20 --folds 0 1 2 3 4 --exp-id EXP_24_DRM_cs11_s44 --outdir experiments/runs/balanced_v1/D_random_membership_cs11_lam0.1/s44 --lr 0.0001 --lam 0.1 --control-seed 11 --raw-targets --require-cuda"
+    },
+    {
+      "exp_id": "EXP_25_DRM_cs22_s42",
+      "group": "D_random_membership",
+      "variant": "D_random_membership",
+      "target_source": "data/pathway/random_membership_controls.json",
+      "training_seed": 42,
+      "control_seed": 22,
+      "perm_id": null,
+      "lambda_aux": 0.1,
+      "epochs": 20,
+      "folds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "save_models": false,
+      "outdir": "experiments/runs/balanced_v1/D_random_membership_cs22_lam0.1/s42",
+      "command": "python experiments/src/train_cv.py --variant D_random_membership --seeds 42 --epochs 20 --folds 0 1 2 3 4 --exp-id EXP_25_DRM_cs22_s42 --outdir experiments/runs/balanced_v1/D_random_membership_cs22_lam0.1/s42 --lr 0.0001 --lam 0.1 --control-seed 22 --raw-targets --require-cuda"
+    },
+    {
+      "exp_id": "EXP_26_DRM_cs22_s43",
+      "group": "D_random_membership",
+      "variant": "D_random_membership",
+      "target_source": "data/pathway/random_membership_controls.json",
+      "training_seed": 43,
+      "control_seed": 22,
+      "perm_id": null,
+      "lambda_aux": 0.1,
+      "epochs": 20,
+      "folds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "save_models": false,
+      "outdir": "experiments/runs/balanced_v1/D_random_membership_cs22_lam0.1/s43",
+      "command": "python experiments/src/train_cv.py --variant D_random_membership --seeds 43 --epochs 20 --folds 0 1 2 3 4 --exp-id EXP_26_DRM_cs22_s43 --outdir experiments/runs/balanced_v1/D_random_membership_cs22_lam0.1/s43 --lr 0.0001 --lam 0.1 --control-seed 22 --raw-targets --require-cuda"
+    },
+    {
+      "exp_id": "EXP_27_DRM_cs22_s44",
+      "group": "D_random_membership",
+      "variant": "D_random_membership",
+      "target_source": "data/pathway/random_membership_controls.json",
+      "training_seed": 44,
+      "control_seed": 22,
+      "perm_id": null,
+      "lambda_aux": 0.1,
+      "epochs": 20,
+      "folds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "save_models": false,
+      "outdir": "experiments/runs/balanced_v1/D_random_membership_cs22_lam0.1/s44",
+      "command": "python experiments/src/train_cv.py --variant D_random_membership --seeds 44 --epochs 20 --folds 0 1 2 3 4 --exp-id EXP_27_DRM_cs22_s44 --outdir experiments/runs/balanced_v1/D_random_membership_cs22_lam0.1/s44 --lr 0.0001 --lam 0.1 --control-seed 22 --raw-targets --require-cuda"
+    },
+    {
+      "exp_id": "EXP_28_DRM_cs33_s42",
+      "group": "D_random_membership",
+      "variant": "D_random_membership",
+      "target_source": "data/pathway/random_membership_controls.json",
+      "training_seed": 42,
+      "control_seed": 33,
+      "perm_id": null,
+      "lambda_aux": 0.1,
+      "epochs": 20,
+      "folds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "save_models": false,
+      "outdir": "experiments/runs/balanced_v1/D_random_membership_cs33_lam0.1/s42",
+      "command": "python experiments/src/train_cv.py --variant D_random_membership --seeds 42 --epochs 20 --folds 0 1 2 3 4 --exp-id EXP_28_DRM_cs33_s42 --outdir experiments/runs/balanced_v1/D_random_membership_cs33_lam0.1/s42 --lr 0.0001 --lam 0.1 --control-seed 33 --raw-targets --require-cuda"
+    },
+    {
+      "exp_id": "EXP_29_DRM_cs33_s43",
+      "group": "D_random_membership",
+      "variant": "D_random_membership",
+      "target_source": "data/pathway/random_membership_controls.json",
+      "training_seed": 43,
+      "control_seed": 33,
+      "perm_id": null,
+      "lambda_aux": 0.1,
+      "epochs": 20,
+      "folds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "save_models": false,
+      "outdir": "experiments/runs/balanced_v1/D_random_membership_cs33_lam0.1/s43",
+      "command": "python experiments/src/train_cv.py --variant D_random_membership --seeds 43 --epochs 20 --folds 0 1 2 3 4 --exp-id EXP_29_DRM_cs33_s43 --outdir experiments/runs/balanced_v1/D_random_membership_cs33_lam0.1/s43 --lr 0.0001 --lam 0.1 --control-seed 33 --raw-targets --require-cuda"
+    },
+    {
+      "exp_id": "EXP_30_DRM_cs33_s44",
+      "group": "D_random_membership",
+      "variant": "D_random_membership",
+      "target_source": "data/pathway/random_membership_controls.json",
+      "training_seed": 44,
+      "control_seed": 33,
+      "perm_id": null,
+      "lambda_aux": 0.1,
+      "epochs": 20,
+      "folds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "save_models": false,
+      "outdir": "experiments/runs/balanced_v1/D_random_membership_cs33_lam0.1/s44",
+      "command": "python experiments/src/train_cv.py --variant D_random_membership --seeds 44 --epochs 20 --folds 0 1 2 3 4 --exp-id EXP_30_DRM_cs33_s44 --outdir experiments/runs/balanced_v1/D_random_membership_cs33_lam0.1/s44 --lr 0.0001 --lam 0.1 --control-seed 33 --raw-targets --require-cuda"
+    }
+  ],
+  "results_namespace": "balanced_v1"
+}

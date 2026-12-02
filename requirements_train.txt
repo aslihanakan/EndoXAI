@@ -1,0 +1,6 @@
+# PyTorch ve torchvision, çalışma zamanının CUDA uyumlu eşleşmesinden sağlanır.
+# Colab GPU'nun önceden kurulu torch/torchvision paketlerini koruyun.
+numpy
+pandas
+Pillow
+scikit-learn

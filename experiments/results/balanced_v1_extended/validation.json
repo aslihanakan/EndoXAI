@@ -1,0 +1,18 @@
+{
+  "analysis_status": "post-hoc exploratory, except reproduced prespecified results",
+  "n_runs": 30,
+  "n_folds": 150,
+  "gradcam": {
+    "n_examples": 8,
+    "n_distinct_cases": 8,
+    "by_outcome": {
+      "A wrong / C right": 2,
+      "A right / C wrong": 2,
+      "Both right": 2,
+      "Both wrong": 2
+    },
+    "max_absolute_die_score_difference": 3.4570693969726562e-06,
+    "quantitative_localization_validated": false
+  },
+  "oof_alignment_validated": true
+}

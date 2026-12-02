@@ -1,0 +1,50 @@
+{
+  "exp_id": "EXP_04_C_s42",
+  "fold": 1,
+  "completed": true,
+  "duration_sec": 91.669,
+  "metrics": {
+    "auroc_peritoneum": 0.9592731829573935,
+    "auroc_ovar": 1.0,
+    "auroc_tie": 0.9018912529550827,
+    "macro_auroc": 0.9537214786374921,
+    "balanced_accuracy": 0.9034391534391535,
+    "macro_f1": 0.7987012987012987,
+    "last_epoch_ce": 0.10062103105517393,
+    "last_epoch_aux_mse": 0.04327282194186744
+  },
+  "signature": {
+    "variant": "C",
+    "training_seed": 42,
+    "control_seed": null,
+    "perm_id": null,
+    "lambda_aux": 0.1,
+    "epochs": 20,
+    "lr": 0.0001,
+    "batch_size": 16,
+    "test_batch_size": 32,
+    "legacy_scale": false,
+    "save_models": true,
+    "split_csv_sha256": "87530c9f2b40dd033bb2eeeb04c32b48ae6470104e045058b689de6f9141c549",
+    "targets_json_sha256": "e20d6a8db5e1eed3bacfaf70ffe3e0b646dc6c4721760e3799ac59d464e5f14b",
+    "data_version": "GLENDA_v1.5_clean560",
+    "provenance_sha256": "7fb0312454390d10f50592ccc934fd88118ef87f811aec28b4bcef1d51670385"
+  },
+  "env": {
+    "python": "3.13.16",
+    "pytorch": "2.14.1+cu130",
+    "torchvision": "0.29.1+cu130",
+    "cuda": "13.0",
+    "cudnn": 92800,
+    "device": "cuda",
+    "gpu": "Tesla T4",
+    "gpu_capability": [
+      7,
+      5
+    ],
+    "platform": "Linux",
+    "machine": "x86_64"
+  },
+  "oof_csv_sha256": "d30c3d85e21f4b7fa547c0d4466a9f557ec016f046938b3481c78735be5ff035",
+  "model_pt_sha256": "11bf036ceabac9532c5edaf942c23fc408704188bf95076f9f81e6c67ec5eebd"
+}

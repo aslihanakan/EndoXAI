@@ -1,0 +1,71 @@
+{
+  "exp_id": "EXP_01_A_gpu_s42",
+  "variant": "A",
+  "training_seed": 42,
+  "control_seed": null,
+  "perm_id": null,
+  "lambda_aux": 0.0,
+  "epochs": 20,
+  "lr": 0.0001,
+  "batch_size": 16,
+  "test_batch_size": 32,
+  "legacy_scale": false,
+  "save_models": true,
+  "split_csv_sha256": "87530c9f2b40dd033bb2eeeb04c32b48ae6470104e045058b689de6f9141c549",
+  "targets_json_sha256": "e20d6a8db5e1eed3bacfaf70ffe3e0b646dc6c4721760e3799ac59d464e5f14b",
+  "data_version": "GLENDA_v1.5_clean560",
+  "provenance_sha256": "7fb0312454390d10f50592ccc934fd88118ef87f811aec28b4bcef1d51670385",
+  "env": {
+    "python": "3.13.16",
+    "pytorch": "2.14.1+cu130",
+    "torchvision": "0.29.1+cu130",
+    "cuda": "13.0",
+    "cudnn": 92800,
+    "device": "cuda",
+    "gpu": "Tesla T4",
+    "gpu_capability": [
+      7,
+      5
+    ],
+    "platform": "Linux",
+    "machine": "x86_64"
+  },
+  "provenance": {
+    "code_sha256": {
+      "train_cv.py": "f62fc4ce964013112c535fabd28a9ee1f0d354612bf7a6cb0528c036701810b0",
+      "dataset.py": "e9ada5b04eea4e2b6fb188fb8b3cbec2b68281aa8f9560957b24a5d9d7063829",
+      "model_aux.py": "86eeb6dea9d8cca7f902f850590ccb76d737484afa7c6fe84002a3a946dc6591",
+      "controls.py": "b05ecf1271efe9a637603899740bc11cf01eefa8829b27d56a19c5c9ecc02aa9",
+      "targets.py": "b2aa9dc0f7c76ec7feac6d5f1c4dbe5e9bf5a44a2bbcd01b694906aa0e14881b",
+      "training_protocol.py": "e008774911e9ddeda19b944e83e070bb455030b0e0044d1ef48bcc4d0770ee56",
+      "preflight.py": "5fe8c2c0fafb0c30dc47cbff2c5c24062bab132f80067e715474d2d73ac6cb9a",
+      "provenance.py": "4cdb9491e2d8555c173ebcb1aa30968ab8b0e94ea24a0d10654ed048f67d8537",
+      "run_manifest.py": "2dc70a8ee6341d3c0066fc7c32c0a1166457b3a2c041d969923985bccf9ccd1d"
+    },
+    "split_csv_sha256": "87530c9f2b40dd033bb2eeeb04c32b48ae6470104e045058b689de6f9141c549",
+    "images_sha256": "883b8a85c2a226fd6edd87a1622e8768eb423b49b7393359ccbd631fef4afc94",
+    "image_count": 560,
+    "targets_json_sha256": "e20d6a8db5e1eed3bacfaf70ffe3e0b646dc6c4721760e3799ac59d464e5f14b",
+    "class_contract_sha256": "d9b839ecfe6f067607e3909c5a1d7a35d716fcab9f345b198260fc5473f7a583",
+    "imagenet": {
+      "weights": "ResNet18_Weights.IMAGENET1K_V1",
+      "url": "https://download.pytorch.org/models/resnet18-f37072fd.pth",
+      "sha256": "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec"
+    },
+    "env": {
+      "python": "3.13.16",
+      "pytorch": "2.14.1+cu130",
+      "torchvision": "0.29.1+cu130",
+      "cuda": "13.0",
+      "cudnn": 92800,
+      "device": "cuda",
+      "gpu": "Tesla T4",
+      "gpu_capability": [
+        7,
+        5
+      ],
+      "platform": "Linux",
+      "machine": "x86_64"
+    }
+  }
+}
